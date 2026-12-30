@@ -3,6 +3,7 @@ export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      fontFamily: { sans: ["Figtree", "ui-sans-serif", "system-ui"] },
       // Values live in src/index.css so both themes share one set of names.
       colors: Object.fromEntries(
         [

@@ -114,7 +114,10 @@ export const BackPocket = forwardRef<BackPocketHandle, BackPocketProps>(
           </fieldset>
 
           <section aria-labelledby="share-title">
-            <h3 id="share-title" className="mb-1 font-sans text-base">
+            <h3
+              id="share-title"
+              className="mb-1 font-sans text-base [text-shadow:none]"
+            >
               Share image
             </h3>
             <p className="mb-2 text-sm text-ink-soft">
@@ -137,7 +140,10 @@ export const BackPocket = forwardRef<BackPocketHandle, BackPocketProps>(
           </section>
 
           <section aria-labelledby="backup-title">
-            <h3 id="backup-title" className="mb-1 font-sans text-base">
+            <h3
+              id="backup-title"
+              className="mb-1 font-sans text-base [text-shadow:none]"
+            >
               Backup
             </h3>
             <p className="mb-2 text-sm text-ink-soft">
@@ -178,7 +184,10 @@ export const BackPocket = forwardRef<BackPocketHandle, BackPocketProps>(
           </section>
 
           <section aria-labelledby="reset-title">
-            <h3 id="reset-title" className="mb-2 font-sans text-base">
+            <h3
+              id="reset-title"
+              className="mb-2 font-sans text-base [text-shadow:none]"
+            >
               Start over
             </h3>
             {resetting ? (

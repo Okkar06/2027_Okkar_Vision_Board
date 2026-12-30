@@ -716,19 +716,6 @@
   .pup * {
     transform-box: view-box;
   }
-
-  .pup .when-happy,
-  .pup .when-celebrating,
-  .pup[data-mood="happy"] .when-idle,
-  .pup[data-mood="celebrating"] .when-idle {
-    display: none;
-  }
-
-  .pup[data-mood="happy"] .when-happy,
-  .pup[data-mood="celebrating"] .when-happy,
-  .pup[data-mood="celebrating"] .when-celebrating {
-    display: block;
-  }
 }
 
 /* All movement lives here, so reduced motion gets the finished state at once. */

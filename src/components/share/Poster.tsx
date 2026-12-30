@@ -1,6 +1,6 @@
 import type { Category } from "../../data/goals";
 import { countGoals } from "../../state/resolve";
-import { Sprig, YearLettering } from "../journal/Doodles";
+import { YearLettering } from "../journal/Doodles";
 import { Highlight } from "../journal/Highlight";
 import { InkBar } from "../journal/InkBar";
 import { InkBox } from "../journal/InkCheckbox";
@@ -27,7 +27,6 @@ export function Poster({ categories }: { categories: Category[] }) {
           <p className="title text-4xl">My vision board</p>
           <YearLettering className="w-[30rem]" />
         </div>
-        <Sprig className="absolute right-12 top-10 w-24 rotate-12" />
         <Mascot
           className="w-52"
           mood={percent === 100 ? "celebrating" : "idle"}

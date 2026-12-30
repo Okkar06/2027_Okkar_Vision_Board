@@ -15,6 +15,8 @@ export function Mascot({
   mood?: Mood;
   className?: string;
 }) {
+  // Only the current face is rendered: the share image can't hide parts by CSS.
+  const isIdle = mood === "idle";
   return (
     <div className={className} aria-hidden="true">
       <svg className="pup" data-mood={mood} viewBox="0 0 200 206">
@@ -76,47 +78,53 @@ export function Mascot({
             <ellipse cx="141" cy="134" rx="10" ry="6" />
           </g>
 
-          <g className="when-idle">
-            <g className="pup-eyes" stroke="none">
-              <ellipse cx="72" cy="117" rx="6.4" ry="8" fill={INK} />
-              <ellipse cx="128" cy="117" rx="6.4" ry="8" fill={INK} />
-              <circle cx="74.4" cy="113.6" r="2.5" fill="#fff" />
-              <circle cx="130.4" cy="113.6" r="2.5" fill="#fff" />
+          {isIdle && (
+            <g>
+              <g className="pup-eyes" stroke="none">
+                <ellipse cx="72" cy="117" rx="6.4" ry="8" fill={INK} />
+                <ellipse cx="128" cy="117" rx="6.4" ry="8" fill={INK} />
+                <circle cx="74.4" cy="113.6" r="2.5" fill="#fff" />
+                <circle cx="130.4" cy="113.6" r="2.5" fill="#fff" />
+              </g>
+              <path d="M92 136c2 4 7 4 8 0 1 4 6 4 8 0" fill="none" />
             </g>
-            <path d="M92 136c2 4 7 4 8 0 1 4 6 4 8 0" fill="none" />
-          </g>
-          <g className="when-happy">
-            <path
-              d="M64 119c4-9 13-9 17 0M119 119c4-9 13-9 17 0"
-              fill="none"
-              strokeWidth="4"
-            />
-            <path
-              d="M90 135c5 3 15 3 20 0 0 9-4 15-10 15s-10-6-10-15Z"
-              fill="#8b2f3c"
-            />
-            <path
-              d="M95 146c3-3 7-3 10 0-3 5-7 5-10 0Z"
-              fill="#f4909f"
-              stroke="none"
-            />
-          </g>
+          )}
+          {!isIdle && (
+            <g>
+              <path
+                d="M64 119c4-9 13-9 17 0M119 119c4-9 13-9 17 0"
+                fill="none"
+                strokeWidth="4"
+              />
+              <path
+                d="M90 135c5 3 15 3 20 0 0 9-4 15-10 15s-10-6-10-15Z"
+                fill="#8b2f3c"
+              />
+              <path
+                d="M95 146c3-3 7-3 10 0-3 5-7 5-10 0Z"
+                fill="#f4909f"
+                stroke="none"
+              />
+            </g>
+          )}
           <path
             d="M93 124c4-3 10-3 14 0 1 4-4 8-7 8s-8-4-7-8Z"
             fill={INK}
             stroke="none"
           />
 
-          <path
-            className="when-idle"
-            d="M74 190c-3-10 3-16 10-16s12 6 10 16M106 190c-2-10 3-16 10-16s13 6 10 16"
-            fill="#e3a767"
-          />
-          <path
-            className="when-happy"
-            d="M40 158c-11-3-17-12-13-19 5-6 14-2 21 7M160 158c11-3 17-12 13-19-5-6-14-2-21 7"
-            fill="#e3a767"
-          />
+          {isIdle && (
+            <path
+              d="M74 190c-3-10 3-16 10-16s12 6 10 16M106 190c-2-10 3-16 10-16s13 6 10 16"
+              fill="#e3a767"
+            />
+          )}
+          {!isIdle && (
+            <path
+              d="M40 158c-11-3-17-12-13-19 5-6 14-2 21 7M160 158c11-3 17-12 13-19-5-6-14-2-21 7"
+              fill="#e3a767"
+            />
+          )}
 
           <path
             d="M56 78c22-24 66-24 88 0"
@@ -134,9 +142,11 @@ export function Mascot({
           <FlowerShape x={101} y={60} scale={1.05} fill="#a586dd" />
           <FlowerShape x={124} y={65} scale={0.86} turn={-14} />
           <FlowerShape x={143} y={78} scale={0.72} turn={22} fill="#cdb8f1" />
-          <g className="when-celebrating">
-            <CrownShape x={100} y={33} scale={1.05} />
-          </g>
+          {mood === "celebrating" && (
+            <g>
+              <CrownShape x={100} y={33} scale={1.05} />
+            </g>
+          )}
         </g>
       </svg>
     </div>
