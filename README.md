@@ -46,5 +46,5 @@ asks for confirmation before removing saved changes.
 3. The workflow installs dependencies, runs lint, typecheck, tests, and build,
    then publishes `dist` to GitHub Pages.
 
-The Vite base path is `/vision-board-2027/`; update it in `vite.config.ts` if
+The Vite base path is `/2027_Okkar_Vision_Board/`; update it in `vite.config.ts` if
 the repository name changes.

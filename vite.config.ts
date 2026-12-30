@@ -2,7 +2,7 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
-  base: "/vision-board-2027/",
+  base: "/2027_Okkar_Vision_Board/",
   plugins: [react()],
   test: {
     environment: "jsdom",
