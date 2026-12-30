@@ -1,50 +1,79 @@
-# 2027 Vision Board
+# 2027 vision board
 
-A personal vision board and goal tracker for 2027. Check goals off, add notes,
-and keep a portable backup of progress. The app is a static site hosted on
-GitHub Pages; progress stays in this browser's local storage.
+A bullet journal for 2027 that lives in the browser. Tick goals, watch the year
+go round, collect passport stamps and look back on your wins. It works offline,
+installs like an app, and keeps everything on your own device.
+
+![The cover: a year ring around the hand-lettered 2027, and the contents page](docs/screenshots/cover-day.png)
+
+| Goals                                           | Travel in night mode                                           | On a phone                                            |
+| ----------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------- |
+| ![Goals spread](docs/screenshots/goals-day.png) | ![Travel map in night mode](docs/screenshots/travel-night.png) | ![Cover on a phone](docs/screenshots/cover-phone.png) |
+
+## Features
+
+- **Cover:** year-progress ring, overall completion and a contents page
+- **Goals:** ink ticks and strike-throughs, notes, petals for each goal and a
+  bigger celebration when a category is complete
+- **Edit board:** add, rename, move, reorder and delete goals and categories,
+  with Undo
+- **Travel:** a map with pins for China, Tioman and Kashmir, and a passport
+  stamp for each finished trip
+- **Money:** savings and loan trackers. Every amount starts blank
+- **Wins:** finished goals on a timeline by month
+- **Reflect:** one short note for each month
+- **Back pocket:** day or night paper, share image, backup and reset
+- **Offline:** install it from the browser menu ("Install app" or "Add to Home
+  Screen")
+
+## Your data
+
+Everything is saved in this browser's local storage and is never uploaded.
+Clearing site data deletes it, so export a backup now and then from **Back
+pocket → Export**. Import the file on another device to move your journal. Older
+backups still work.
+
+The share image contains only goals, ticks and the completion percentage. Money
+amounts, notes and reflections are left out.
 
 ## Local setup
 
-Use Node.js 20, then install dependencies and start the development server:
+Use Node.js 20:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Available commands:
+| Command             | What it does                             |
+| ------------------- | ---------------------------------------- |
+| `npm run lint`      | ESLint                                   |
+| `npm run typecheck` | TypeScript                               |
+| `npm test`          | Unit tests                               |
+| `npm run build`     | Production build in `dist`               |
+| `npm run preview`   | Serves the production build              |
+| `npm run test:e2e`  | Browser tests. Run `npm run build` first |
+| `npm run format`    | Prettier                                 |
 
-```sh
-npm run lint
-npm run typecheck
-npm test
-npm run build
-npm run preview
-npm run format
-```
+Before the first browser test, run
+`npx playwright install chromium-headless-shell`.
 
-## Editing goals
+## Changing the default goals
 
-Edit `src/data/goals.ts` to change the default categories, goal labels, or
-initial completion states. Each goal has a stable `id`, display `text`, and
-`done` value. Keep IDs unique so saved progress continues to match the right
-goals. Optional notes and completion dates belong to progress, not the default
-goal list.
+Edit `src/data/goals.ts`. Changes made in the app are stored separately and
+layered on top, so new and reworded defaults still show up. Keep each `id`
+unchanged so saved progress still matches its goal.
 
-The app loads these defaults and layers saved progress from local storage under
-`vb2027:progress`. Use **Export progress** to download a JSON backup and
-**Import progress** to restore one on this or another device. **Reset progress**
-asks for confirmation before removing saved changes.
-
-## GitHub Pages deployment
+## Deployment
 
 1. In the repository, open **Settings → Pages** and set **Source** to **GitHub
    Actions**.
-2. Push to the `main` branch (or manually start the Deploy to GitHub Pages
-   workflow).
-3. The workflow installs dependencies, runs lint, typecheck, tests, and build,
-   then publishes `dist` to GitHub Pages.
+2. Push to `main`, or run the "Deploy to GitHub Pages" workflow by hand.
 
-The Vite base path is `/2027_Okkar_Vision_Board/`; update it in `vite.config.ts` if
-the repository name changes.
+The workflow runs every check above before it publishes. The site is served from
+`/2027_Okkar_Vision_Board/`. If the repository is renamed, update `base` in
+`vite.config.ts`, the links in `public/404.html` and the URL in
+`playwright.config.ts`.
+
+The map outline is simplified from [Natural Earth](https://www.naturalearthdata.com/)
+(public domain).
