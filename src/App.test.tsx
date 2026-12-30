@@ -2,6 +2,13 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
+import { myatThiri, okkar } from "./data/profiles";
+import { matchesPin, saveUnlocked } from "./lib/lock";
+
+vi.mock("./lib/lock", async (original) => ({
+  ...(await original<typeof import("./lib/lock")>()),
+  matchesPin: vi.fn((pin: string) => Promise.resolve(pin === "1234")),
+}));
 
 vi.mock("virtual:pwa-register/react", () => ({
   useRegisterSW: () => ({
@@ -13,6 +20,7 @@ vi.mock("virtual:pwa-register/react", () => ({
 describe("App", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    saveUnlocked(myatThiri.id);
     window.location.hash = "#/goals";
     window.scrollTo = () => undefined;
   });
@@ -69,11 +77,35 @@ describe("App", () => {
       ["Okkar", "Myat Thiri"],
     );
     await user.click(screen.getByRole("link", { name: "Myat Thiri" }));
-    expect(
-      await screen.findByRole("heading", {
-        name: "Myat Thiri’s 2027 vision board",
-      }),
-    ).toBeInTheDocument();
+    // The first page locked the journal again.
+    expect(await screen.findByLabelText("PIN")).toHaveFocus();
+  });
+
+  it("opens a journal only with its PIN", async () => {
+    window.location.hash = "#/okkar/cover";
+    const user = userEvent.setup();
+    const { unmount } = render(<App />);
+    expect(screen.queryByRole("progressbar")).toBeNull();
+
+    await user.type(screen.getByLabelText("PIN"), "99a99{Enter}");
+    expect(await screen.findByText(/PIN isn’t right/)).toBeVisible();
+    expect(matchesPin).toHaveBeenLastCalledWith("9999", okkar.lock);
+    expect(screen.getByLabelText("PIN")).toHaveValue("");
+    expect(screen.getByLabelText("PIN")).toHaveFocus();
+
+    await user.type(screen.getByLabelText("PIN"), "1234{Enter}");
+    const title = { name: "Okkar’s 2027 vision board" };
+    expect(await screen.findByRole("heading", title)).toHaveFocus();
+
+    unmount();
+    render(<App />);
+    expect(screen.getByRole("heading", title)).toBeInTheDocument();
+  });
+
+  it("does not open one journal with the other one unlocked", () => {
+    window.location.hash = "#/okkar/goals";
+    render(<App />);
+    expect(screen.getByLabelText("PIN")).toBeInTheDocument();
   });
 
   it("shows the cover with overall progress", () => {

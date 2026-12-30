@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { unlock } from "./unlock";
+
+test.beforeEach(({ page }) => unlock(page, "myat-thiri"));
 
 test("a malformed link still opens the page", async ({ page }) => {
   await page.goto("./#/goals/%");

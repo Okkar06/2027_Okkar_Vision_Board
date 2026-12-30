@@ -30,6 +30,16 @@ export const TRIPS = [
     // Snowy mountains.
     art: "M-28 20-10-14 0 4 9-10 28 20ZM-16-3l6 4 5-5M5-3l5 4 5-3M-22 26c6-3 8 3 14 0s8 3 14 0 10 2 14 0",
   },
+  {
+    goalId: "thailand",
+    name: "Thailand",
+    x: 337,
+    y: 366,
+    label: { x: 358, y: 352, anchor: "start" },
+    tone: "var(--lavender-ink)",
+    // A temple spire.
+    art: "M-24 24h48M-18 24v-8h36v8M-14 16c0-8 4-12 7-14h14c3 2 7 6 7 14M-7 2c0-8 4-12 5-18h4c1 6 5 10 5 18M0-16v-12M-5-5H5",
+  },
 ] as const;
 
 export type Trip = (typeof TRIPS)[number];

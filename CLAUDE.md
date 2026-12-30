@@ -19,8 +19,12 @@ Static GitHub Pages site and installable offline app. No backend.
 
 - `src/data/`: `profiles.ts` (who the journals belong to, their defaults and
   storage keys), `goals.ts` (Myat Thiri's seed goals), `okkar.ts` (Okkar's seed
-  goals, empty until he provides them)
-- `src/App.tsx`: routes to `ChooserView` or one person's `Journal.tsx`
+  goals)
+- `src/App.tsx`: routes to `ChooserView`, `LockView` (PIN) or one person's
+  `Journal.tsx`
+- `src/lib/lock.ts`: PIN check. `profiles.ts` holds only salted hashes, made with
+  `npm run pin`. Never write a PIN in code, tests, docs or commits. It deters
+  casual readers and is not encryption
 - `src/state/`: pure board logic
   - `schema.ts`: `BoardState` type, validation, length limits
   - `migrate.ts`: reads any supported saved or imported version
@@ -51,6 +55,8 @@ default money trackers refer to them.
   written
 - `<board key>:unreadable`: copy of saved data that failed to parse. Later
   copies get a timestamp suffix, and the UI offers a download
+- `vb2027:unlocked` (session storage): the journal open in this tab. Cleared by
+  the first page. Browser tests set it with `e2e/unlock.ts`
 - `vb2027:theme`: `day` or `night`. Missing means follow the system. Also read
   by the inline script in `index.html`
 - `vb2027:still`: `yes` when the puppy's idle movement is switched off

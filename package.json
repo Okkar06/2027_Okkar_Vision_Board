@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "pin": "node scripts/pin.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
