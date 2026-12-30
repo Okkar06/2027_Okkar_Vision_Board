@@ -1,188 +1,139 @@
-import { useEffect, useState } from "react";
-import { initialCategories, type Category, type Goal } from "../data/goals";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import * as actions from "../state/actions";
+import { parseBoard } from "../state/migrate";
+import { isComplete, resolveBoard } from "../state/resolve";
+import type { BoardState } from "../state/schema";
+import { loadBoard, saveBoard, setAside, STORAGE_KEY } from "../state/storage";
 
-export const STORAGE_KEY = "vb2027:progress";
+/**
+ * Owns the board: loads it, applies changes, saves every change and keeps other
+ * open tabs in sync.
+ */
+export function useGoals() {
+  const [initial] = useState(loadBoard);
+  const [board, setBoard] = useState<BoardState>(initial.board);
+  const [unreadable, setUnreadable] = useState(initial.unreadable);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const isSaved = useRef(true);
+  const latest = useRef(board);
 
-type GoalProgress = Pick<Goal, "id" | "done"> &
-  Partial<Pick<Goal, "note" | "doneDate">>;
+  /** Saves and shows a new board. Returns the one it replaced, for undo. */
+  const commit = useCallback((next: BoardState): BoardState => {
+    const previous = latest.current;
+    if (next !== previous) {
+      latest.current = next;
+      setBoard(next);
+      isSaved.current = saveBoard(next);
+      setSaveFailed(!isSaved.current);
+    }
+    return previous;
+  }, []);
 
-type CategoryProgress = {
-  id: string;
-  goals: GoalProgress[];
-};
-
-type ProgressSnapshot = {
-  version: 1;
-  categories: CategoryProgress[];
-};
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
-function isGoalProgress(value: unknown): value is GoalProgress {
-  if (
-    !isRecord(value) ||
-    typeof value.id !== "string" ||
-    typeof value.done !== "boolean"
-  ) {
-    return false;
-  }
-
-  return (
-    (value.note === undefined || typeof value.note === "string") &&
-    (value.doneDate === undefined ||
-      (typeof value.doneDate === "string" &&
-        /^\d{4}-\d{2}-\d{2}$/.test(value.doneDate)))
-  );
-}
-
-function parseProgress(value: unknown): ProgressSnapshot | null {
-  if (
-    !isRecord(value) ||
-    value.version !== 1 ||
-    !Array.isArray(value.categories)
-  ) {
-    return null;
-  }
-
-  const categories: CategoryProgress[] = [];
-  for (const category of value.categories) {
-    if (
-      !isRecord(category) ||
-      typeof category.id !== "string" ||
-      !Array.isArray(category.goals) ||
-      !category.goals.every(isGoalProgress)
-    ) {
-      return null;
+  useEffect(() => {
+    function follow(contents: string | null) {
+      if (contents === null) return;
+      try {
+        const next = parseBoard(contents);
+        latest.current = next;
+        setBoard(next);
+      } catch {
+        // Another tab runs a newer version. Keep its data before we overwrite it.
+        setUnreadable(contents);
+        try {
+          setAside(contents);
+        } catch {
+          // Storage is full or blocked. The download offer still has the data.
+        }
+      }
     }
 
-    categories.push({ id: category.id, goals: category.goals });
-  }
-
-  return { version: 1, categories };
-}
-
-function mergeProgress(snapshot: ProgressSnapshot): Category[] {
-  const progressByCategory = new Map(
-    snapshot.categories.map((category) => [
-      category.id,
-      new Map(category.goals.map((goal) => [goal.id, goal])),
-    ]),
-  );
-
-  return initialCategories.map((category) => ({
-    ...category,
-    goals: category.goals.map((goal) => {
-      const progress = progressByCategory.get(category.id)?.get(goal.id);
-      return progress
-        ? {
-            ...goal,
-            done: progress.done,
-            ...(progress.note === undefined ? {} : { note: progress.note }),
-            ...(progress.doneDate === undefined
-              ? {}
-              : { doneDate: progress.doneDate }),
-          }
-        : { ...goal };
-    }),
-  }));
-}
-
-function loadProgress(): Category[] {
-  try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      const snapshot = parseProgress(JSON.parse(stored) as unknown);
-      if (snapshot) return mergeProgress(snapshot);
+    function handleStorage(event: StorageEvent) {
+      if (event.key === STORAGE_KEY) follow(event.newValue);
     }
-  } catch {
-    return initialCategories;
-  }
 
-  return initialCategories;
-}
+    /** A page brought back from the background may have missed changes. */
+    function handleReturn() {
+      if (document.visibilityState !== "visible" || !isSaved.current) return;
+      try {
+        const stored = window.localStorage.getItem(STORAGE_KEY);
+        if (stored !== JSON.stringify(latest.current)) follow(stored);
+      } catch {
+        // Storage is blocked. Keep what is on screen.
+      }
+    }
 
-function createSnapshot(categories: Category[]): ProgressSnapshot {
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("pageshow", handleReturn);
+    document.addEventListener("visibilitychange", handleReturn);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("pageshow", handleReturn);
+      document.removeEventListener("visibilitychange", handleReturn);
+    };
+  }, []);
+
+  const api = useMemo(() => {
+    const bind =
+      <Args extends unknown[]>(
+        action: (board: BoardState, ...args: Args) => BoardState,
+      ) =>
+      (...args: Args) =>
+        commit(action(latest.current, ...args));
+
+    return {
+      /** Flips a goal and reports what happened, so the UI can celebrate. */
+      toggleGoal(goalId: string) {
+        const previous = commit(actions.toggleGoal(latest.current, goalId));
+        const category = resolveBoard(latest.current).find(({ goals }) =>
+          goals.some(({ id }) => id === goalId),
+        );
+        const goal = category?.goals.find(({ id }) => id === goalId);
+        if (!category || !goal) return undefined;
+        return {
+          goal,
+          category,
+          previous,
+          categoryComplete: goal.done && isComplete(category),
+        };
+      },
+      updateNote: bind(actions.updateNote),
+      setDoneDate: bind(actions.setDoneDate),
+      addGoal: bind(actions.addGoal),
+      renameGoal: bind(actions.renameGoal),
+      deleteGoal: bind(actions.deleteGoal),
+      moveGoal: bind(actions.moveGoal),
+      addCategory: bind(actions.addCategory),
+      editCategory: bind(actions.editCategory),
+      deleteCategory: bind(actions.deleteCategory),
+      moveCategory: bind(actions.moveCategory),
+      setCurrency: bind(actions.setCurrency),
+      addTracker: bind(actions.addTracker),
+      updateTracker: bind(actions.updateTracker),
+      deleteTracker: bind(actions.deleteTracker),
+      setReflection: bind(actions.setReflection),
+      resetProgress: bind(actions.resetProgress),
+      resetEverything: bind(actions.resetEverything),
+      /** Throws an Error with a readable message if the file can't be used. */
+      importProgress: (contents: string) =>
+        commit(parseBoard(contents, latest.current)),
+      exportProgress: () => JSON.stringify(latest.current, null, 2),
+      /** The board right now, including changes React hasn't rendered yet. */
+      latestBoard: () => latest.current,
+      /** Puts back a board returned by an earlier change. */
+      restore: (previous: BoardState) => commit(previous),
+    };
+  }, [commit]);
+
+  const categories = useMemo(() => resolveBoard(board), [board]);
+
   return {
-    version: 1,
-    categories: categories.map((category) => ({
-      id: category.id,
-      goals: category.goals.map(({ id, done, note, doneDate }) => ({
-        id,
-        done,
-        ...(note === undefined ? {} : { note }),
-        ...(doneDate === undefined ? {} : { doneDate }),
-      })),
-    })),
+    board,
+    categories,
+    saveFailed,
+    unreadable,
+    dismissUnreadable: () => setUnreadable(null),
+    ...api,
   };
 }
 
-function today(): string {
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-export function useGoals() {
-  const [categories, setCategories] = useState<Category[]>(loadProgress);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(createSnapshot(categories)),
-      );
-    } catch {
-      return;
-    }
-  }, [categories]);
-
-  function toggleGoal(goalId: string) {
-    setCategories((current) =>
-      current.map((category) => ({
-        ...category,
-        goals: category.goals.map((goal) =>
-          goal.id === goalId
-            ? {
-                ...goal,
-                done: !goal.done,
-                doneDate: goal.done ? undefined : today(),
-              }
-            : goal,
-        ),
-      })),
-    );
-  }
-
-  function updateNote(goalId: string, note: string) {
-    setCategories((current) =>
-      current.map((category) => ({
-        ...category,
-        goals: category.goals.map((goal) =>
-          goal.id === goalId ? { ...goal, note } : goal,
-        ),
-      })),
-    );
-  }
-
-  function importProgress(contents: string) {
-    const snapshot = parseProgress(JSON.parse(contents) as unknown);
-    if (!snapshot)
-      throw new Error("This file is not a valid 2027 vision board backup.");
-    setCategories(mergeProgress(snapshot));
-  }
-
-  function resetProgress() {
-    setCategories(
-      initialCategories.map((category) => ({
-        ...category,
-        goals: category.goals.map((goal) => ({ ...goal })),
-      })),
-    );
-  }
-
-  return { categories, toggleGoal, updateNote, importProgress, resetProgress };
-}
+export type GoalsApi = ReturnType<typeof useGoals>;

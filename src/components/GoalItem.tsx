@@ -1,50 +1,84 @@
+import { useId, useRef, useState } from "react";
 import type { Goal } from "../data/goals";
+import { formatDate } from "../lib/dates";
+import { LIMITS } from "../state/schema";
+import { useBoard } from "./BoardContext";
+import { Icon } from "./journal/Doodles";
+import { InkCheckbox } from "./journal/InkCheckbox";
+import { InkStrike } from "./journal/InkStrike";
 
-type GoalItemProps = {
-  goal: Goal;
-  onToggle: (goalId: string) => void;
-  onNoteChange: (goalId: string, note: string) => void;
-};
-
-export function GoalItem({ goal, onToggle, onNoteChange }: GoalItemProps) {
-  const checkboxId = `goal-${goal.id}`;
-  const noteId = `note-${goal.id}`;
+export function GoalItem({ goal }: { goal: Goal }) {
+  const { toggleGoal, updateNote } = useBoard();
+  const id = useId();
+  const text = useRef<HTMLSpanElement>(null);
+  const [justTicked, setJustTicked] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
 
   return (
-    <li className="space-y-2 border-b border-stone-100 py-3 last:border-b-0">
-      <div className="flex items-start gap-3">
-        <input
-          id={checkboxId}
-          className="mt-1 size-4 accent-stone-700"
-          type="checkbox"
-          checked={goal.done}
-          onChange={() => onToggle(goal.id)}
-        />
-        <div className="min-w-0 flex-1">
-          <label
-            className={`cursor-pointer text-sm ${goal.done ? "text-stone-500 line-through" : "text-stone-800"}`}
-            htmlFor={checkboxId}
-          >
-            {goal.text}
-          </label>
-          {goal.doneDate && (
-            <p className="mt-1 text-xs text-stone-500">
-              Completed {goal.doneDate}
-            </p>
-          )}
-          <label className="sr-only" htmlFor={noteId}>
-            Note for {goal.text}
-          </label>
+    <li className="goal">
+      <InkCheckbox
+        id={`${id}-tick`}
+        checked={goal.done}
+        animate={justTicked}
+        onChange={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          setJustTicked(!goal.done);
+          toggleGoal(goal.id, {
+            x: box.left + box.width / 2,
+            y: box.top + box.height / 2,
+          });
+        }}
+      />
+      <div className="min-w-0">
+        <label
+          htmlFor={`${id}-tick`}
+          className="goal-text"
+          data-done={goal.done}
+        >
+          <span ref={text}>{goal.text}</span>
+          {goal.done && <InkStrike target={text} animate={justTicked} />}
+        </label>
+        {goal.doneDate && (
+          <p className="hand -mt-1 text-base text-sage-ink">
+            Done {formatDate(goal.doneDate)}
+          </p>
+        )}
+        {noteOpen ? (
           <input
-            id={noteId}
-            className="mt-2 w-full rounded border border-stone-200 bg-white px-2 py-1 text-sm text-stone-700 placeholder:text-stone-400 focus:outline-2 focus:outline-offset-1 focus:outline-stone-500"
+            id={`${id}-note`}
+            className="field hand turn-in mb-2 text-lg"
+            aria-label={`Note for ${goal.text}`}
             type="text"
+            autoFocus
+            maxLength={LIMITS.note}
             value={goal.note ?? ""}
-            placeholder="Add a note (optional)"
-            onChange={(event) => onNoteChange(goal.id, event.target.value)}
+            placeholder="A little note"
+            onChange={(event) => updateNote(goal.id, event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === "Escape") {
+                setNoteOpen(false);
+                document.getElementById(`${id}-pen`)?.focus();
+              }
+            }}
           />
-        </div>
+        ) : (
+          goal.note && (
+            <p className="hand mb-2 text-lg leading-6 text-lavender-ink [overflow-wrap:anywhere]">
+              {goal.note}
+            </p>
+          )
+        )}
       </div>
+      <button
+        id={`${id}-pen`}
+        type="button"
+        className="icon-btn"
+        aria-expanded={noteOpen}
+        aria-label={`${goal.note ? "Edit" : "Add"} note for ${goal.text}`}
+        onClick={() => setNoteOpen(!noteOpen)}
+      >
+        <Icon name="pen" />
+      </button>
     </li>
   );
 }

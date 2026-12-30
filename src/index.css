@@ -2,28 +2,895 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: "Gaegu";
+  font-weight: 700;
+  font-display: swap;
+  src: url("@fontsource/gaegu/files/gaegu-latin-700-normal.woff2")
+    format("woff2");
+}
+
+@font-face {
+  font-family: "Patrick Hand";
+  font-weight: 400;
+  font-display: swap;
+  src: url("@fontsource/patrick-hand/files/patrick-hand-latin-400-normal.woff2")
+    format("woff2");
+}
+
+@font-face {
+  font-family: "Figtree";
+  font-weight: 300 900;
+  font-display: swap;
+  src: url("@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2")
+    format("woff2");
+}
+
+/* Design tokens. Every text and background pair is checked in tokens.test.ts. */
 :root {
-  font-family:
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
-  color: #292524;
-  background: #f7f7f5;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+  color-scheme: light;
+  --paper: #fbf6ea;
+  --paper-raised: #fffcf4;
+  --desk: #e6d9c3;
+  --desk-deep: #d9c9ae;
+  --dot: #ddd2bc;
+  --line: #cfc3ab;
+  --ink: #232b4d;
+  --ink-soft: #565c7c;
+  --control: #7f8099;
+  --highlight: #f9bfd2;
+  --highlight-deep: #f3a5bf;
+  --lavender: #cdbdec;
+  --lavender-soft: #ebe3f8;
+  --lavender-ink: #64499d;
+  --sage: #adc7a4;
+  --sage-soft: #dfead9;
+  --sage-ink: #42633f;
+  --gold: #f2cd6b;
+  --alert: #a3273f;
+  --sea: #e4ecee;
+  --land: #dfead9;
+  --glow: none;
+  --shadow: rgb(80 58 28 / 0.2);
+  --tab-highlight: #f9bfd2;
+  --tab-lavender: #cdbdec;
+  --tab-sage: #adc7a4;
 }
 
-body {
-  min-width: 320px;
-  min-height: 100vh;
-  margin: 0;
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --paper: #1d2547;
+  --paper-raised: #27305a;
+  --desk: #121831;
+  --desk-deep: #0c1126;
+  --dot: #333d69;
+  --line: #47527f;
+  --ink: #f3ecda;
+  --ink-soft: #b9bedb;
+  --control: #8a92bd;
+  --highlight: #7d4a76;
+  --highlight-deep: #a35f8c;
+  --lavender: #a995df;
+  --lavender-soft: #393b70;
+  --lavender-ink: #cdbdf6;
+  --sage: #7fa883;
+  --sage-soft: #2d4551;
+  --sage-ink: #b0d6ab;
+  --gold: #f5d681;
+  --alert: #ffafbd;
+  --sea: #202b54;
+  --land: #39496b;
+  --glow: 0 0 14px rgb(243 236 218 / 0.35);
+  --shadow: rgb(3 6 20 / 0.55);
+  --tab-highlight: #71436c;
+  --tab-lavender: #51488b;
+  --tab-sage: #3d5e58;
 }
 
-button,
-input {
-  font: inherit;
+@layer base {
+  html {
+    background: var(--desk);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  /* Keeps focused controls clear of the bottom tabs and the Undo message. */
+  @media (max-width: 699.98px) {
+    html {
+      scroll-padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
+    }
+  }
+
+  body {
+    min-width: 320px;
+    min-height: 100dvh;
+    margin: 0;
+    overflow-x: clip;
+    color: var(--ink);
+    background: linear-gradient(170deg, var(--desk), var(--desk-deep));
+    background-attachment: fixed;
+    font-family: Figtree, ui-sans-serif, system-ui, sans-serif;
+    font-size: 1rem;
+    line-height: 1.5;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: Gaegu, "Patrick Hand", cursive;
+    font-weight: 700;
+    line-height: 1.1;
+    text-shadow: var(--glow);
+    text-wrap: balance;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  input,
+  textarea {
+    background: transparent;
+  }
+
+  ::placeholder {
+    color: var(--ink-soft);
+    opacity: 1;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--lavender-ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  h1:focus,
+  h2:focus {
+    outline: none;
+  }
+}
+
+@layer components {
+  /* ---------- The notebook ---------- */
+
+  .app {
+    display: grid;
+    max-width: 84rem;
+    margin: 0 auto;
+    padding: 0.75rem 0.75rem calc(6rem + env(safe-area-inset-bottom));
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 3rem;
+    padding: 0 0.25rem 0.5rem;
+  }
+
+  .notebook {
+    position: relative;
+    min-width: 0;
+    border-radius: 14px;
+    background-color: var(--paper);
+    background-image: radial-gradient(
+      circle at center,
+      var(--dot) 1.2px,
+      transparent 1.7px
+    );
+    background-size: 22px 22px;
+    box-shadow:
+      0 1px 0 var(--line),
+      0 5px 0 -1px var(--paper-raised),
+      0 6px 0 -1px var(--line),
+      0 18px 36px -8px var(--shadow);
+  }
+
+  .notebook > div {
+    min-height: inherit;
+  }
+
+  .spread {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page {
+    position: relative;
+    min-width: 0;
+    padding: 1.75rem 1.125rem;
+  }
+
+  .page + .page {
+    padding-top: 0;
+  }
+
+  .tabs {
+    position: fixed;
+    z-index: 20;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom));
+    border-top: 1.5px solid var(--line);
+    background: var(--paper-raised);
+  }
+
+  .tabs ul {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    max-width: 34rem;
+    margin: 0 auto;
+  }
+
+  .tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.125rem;
+    min-height: 3.25rem;
+    border-radius: 10px;
+    color: var(--ink-soft);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .tab svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .tab[aria-current] {
+    color: var(--ink);
+    background: var(--tab, var(--highlight));
+  }
+
+  @media (min-width: 700px) {
+    .app {
+      padding: 1rem 1.5rem 3rem;
+    }
+
+    .page {
+      padding: 2.25rem 2rem;
+    }
+
+    .spread-md {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .spread-md .page + .page {
+      padding-top: 2.25rem;
+    }
+
+    .spread-md .page:first-child {
+      padding-right: 1rem;
+    }
+
+    .spread-md .page + .page {
+      padding-left: 1rem;
+    }
+
+    .tabs {
+      position: static;
+      padding: 0 1.5rem;
+      border: 0;
+      background: none;
+    }
+
+    .tabs ul {
+      display: flex;
+      gap: 0.375rem;
+      max-width: none;
+    }
+
+    .tab {
+      flex-direction: row;
+      gap: 0.375rem;
+      min-height: 2.75rem;
+      padding: 0 0.875rem;
+      border-radius: 10px 10px 0 0;
+      color: var(--ink);
+      background: color-mix(in srgb, var(--tab) 55%, var(--paper));
+      font-size: 0.9375rem;
+    }
+
+    .tab[aria-current] {
+      background: var(--tab);
+      box-shadow: inset 0 3px 0 var(--ink);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .app {
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding-inline: 2rem 1rem;
+    }
+
+    .topbar {
+      grid-column: 1;
+    }
+
+    .notebook {
+      grid-row: 2;
+      grid-column: 1;
+      min-height: min(calc(100dvh - 7rem), 46rem);
+    }
+
+    /* The fold down the middle of the open book. */
+    .notebook::before {
+      position: absolute;
+      z-index: 1;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 5rem;
+      content: "";
+      pointer-events: none;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        color-mix(in srgb, var(--shadow) 35%, transparent) 48%,
+        var(--line) 49.5%,
+        var(--line) 50.5%,
+        color-mix(in srgb, var(--shadow) 35%, transparent) 52%,
+        transparent
+      );
+      transform: translateX(-50%);
+    }
+
+    .spread {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      min-height: inherit;
+    }
+
+    .page,
+    .spread-md .page:first-child {
+      padding: 2.75rem 3.25rem 3rem 3rem;
+    }
+
+    .page + .page,
+    .spread-md .page + .page {
+      padding: 2.75rem 3rem 3rem 3.25rem;
+    }
+
+    .tabs {
+      grid-row: 2;
+      grid-column: 2;
+      padding: 3rem 0 0;
+    }
+
+    .tabs ul {
+      position: sticky;
+      top: 2rem;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .tab {
+      justify-content: flex-start;
+      min-width: 7rem;
+      min-height: 3rem;
+      border-radius: 0 12px 12px 0;
+    }
+
+    .tab[aria-current] {
+      min-width: 7.75rem;
+      box-shadow: inset 4px 0 0 var(--ink);
+    }
+  }
+
+  /* Fills the foot of a page that would otherwise end early. */
+  .page-foot {
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    .page:has(> .page-foot) {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page-foot {
+      display: flex;
+      flex: 1;
+      align-items: flex-end;
+      justify-content: flex-end;
+      gap: 1rem;
+      padding-top: 2rem;
+    }
+  }
+
+  /* ---------- Paper things ---------- */
+
+  .hand {
+    font-family: "Patrick Hand", "Comic Sans MS", cursive;
+  }
+
+  .title {
+    font-family: Gaegu, "Patrick Hand", cursive;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .swipe {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    padding: 0 0.35em;
+    isolation: isolate;
+    overflow-wrap: anywhere;
+  }
+
+  .swipe > svg {
+    position: absolute;
+    z-index: -1;
+    inset: 12% -2% -2%;
+    width: 104%;
+    height: 92%;
+    color: var(--highlight);
+  }
+
+  .washi {
+    position: absolute;
+    width: 7rem;
+    height: 1.625rem;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--tape, var(--lavender)) 88%, transparent) 0 7px,
+      color-mix(in srgb, var(--tape, var(--lavender)) 55%, var(--paper-raised))
+        7px 11px
+    );
+    clip-path: polygon(
+      0 0,
+      3% 12%,
+      0 26%,
+      3% 40%,
+      0 54%,
+      3% 68%,
+      0 84%,
+      2% 100%,
+      100% 100%,
+      97% 86%,
+      100% 72%,
+      97% 58%,
+      100% 44%,
+      97% 30%,
+      100% 14%,
+      98% 0
+    );
+  }
+
+  .card {
+    position: relative;
+    border: 1.5px solid var(--line);
+    border-radius: 14px 11px 16px 10px / 11px 15px 10px 14px;
+    background: var(--paper-raised);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.375rem 1rem;
+    border: 1.5px solid var(--control);
+    border-radius: 12px 10px 13px 9px / 10px 13px 9px 12px;
+    background: var(--paper-raised);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+  }
+
+  .btn:hover {
+    border-color: var(--ink);
+    background: var(--lavender-soft);
+  }
+
+  .btn[aria-pressed="true"],
+  .btn-main {
+    border-color: var(--ink);
+    color: var(--paper);
+    background: var(--ink);
+  }
+
+  .btn[aria-pressed="true"]:hover,
+  .btn-main:hover {
+    color: var(--ink);
+    background: var(--lavender-soft);
+  }
+
+  .btn-danger {
+    color: var(--alert);
+  }
+
+  .icon-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 10px;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+
+  .icon-btn:hover {
+    color: var(--ink);
+    background: var(--lavender-soft);
+  }
+
+  .btn[aria-disabled="true"],
+  .icon-btn[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .icon-btn svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .field {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.375rem 0.75rem;
+    border: 1.5px solid var(--control);
+    border-radius: 10px 8px 11px 8px;
+    background: var(--paper-raised);
+  }
+
+  .field[aria-invalid="true"] {
+    border-color: var(--alert);
+  }
+
+  /* ---------- Goals ---------- */
+
+  .goal {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+    align-items: start;
+  }
+
+  .goal-text {
+    position: relative;
+    display: inline-block;
+    padding: 0.4375rem 0;
+    font-family: "Patrick Hand", "Comic Sans MS", cursive;
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+
+  .goal-text[data-done="true"] {
+    color: var(--ink-soft);
+  }
+
+  .strike {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    color: var(--lavender-ink);
+    pointer-events: none;
+  }
+
+  .inkbox {
+    position: relative;
+    display: block;
+    width: 2.75rem;
+    height: 2.375rem;
+  }
+
+  .inkbox input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .inkbox svg {
+    position: absolute;
+    top: 0.25rem;
+    left: 0.125rem;
+    width: 1.875rem;
+    height: 1.875rem;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .inkbox input:focus-visible + svg {
+    outline: 3px solid var(--lavender-ink);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+
+  .inkbox input:hover + svg .inkbox-fill {
+    fill: var(--lavender-soft);
+  }
+
+  .dragging {
+    border-radius: 12px;
+    background: var(--lavender-soft);
+  }
+
+  /* ---------- Dialog and toast ---------- */
+
+  .pocket {
+    width: min(26rem, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 1.5rem);
+    margin: auto;
+    padding: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1.5px solid var(--line);
+    border-radius: 18px;
+    color: var(--ink);
+    background: var(--paper);
+    box-shadow: 0 24px 60px var(--shadow);
+  }
+
+  .pocket::backdrop {
+    background: rgb(18 24 49 / 0.55);
+  }
+
+  .toasts {
+    position: fixed;
+    z-index: 30;
+    right: 0.75rem;
+    bottom: calc(5rem + env(safe-area-inset-bottom));
+    left: 0.75rem;
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    pointer-events: none;
+  }
+
+  .toast {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 32rem;
+    padding: 0.375rem 0.375rem 0.375rem 1rem;
+    border-radius: 14px;
+    color: var(--paper);
+    background: var(--ink);
+    box-shadow: 0 10px 30px var(--shadow);
+    pointer-events: auto;
+  }
+
+  .toast button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border-radius: 10px;
+    font-weight: 700;
+  }
+
+  .toast button:hover {
+    background: color-mix(in srgb, var(--paper) 18%, transparent);
+  }
+
+  .toast button:focus-visible {
+    outline-color: var(--paper);
+    outline-offset: -3px;
+  }
+
+  @media (min-width: 700px) {
+    .toasts {
+      bottom: 1.5rem;
+    }
+  }
+
+  .peek {
+    position: fixed;
+    z-index: 15;
+    right: 0.5rem;
+    bottom: calc(3.75rem + env(safe-area-inset-bottom));
+    width: 7.5rem;
+    pointer-events: none;
+  }
+
+  @media (min-width: 700px) {
+    .peek {
+      right: 1.5rem;
+      bottom: 0;
+      width: 11rem;
+    }
+  }
+
+  /* ---------- Mascot moods ---------- */
+
+  .pup {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .pup * {
+    transform-box: view-box;
+  }
+}
+
+/* The share image is a copy of this element, and copies restart animations. */
+.poster,
+.poster *,
+.poster .pup[data-mood],
+[data-still] .pup:not([data-mood="happy"], [data-mood="celebrating"]) * {
+  animation: none !important;
+}
+
+/* Windows high contrast drops backgrounds, so mark choices with an outline. */
+@media (forced-colors: active) {
+  .tab[aria-current],
+  .btn[aria-pressed="true"],
+  .btn:has(:checked) {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+
+/* All movement lives here, so reduced motion gets the finished state at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .draw {
+    stroke-dasharray: 1;
+    animation: draw var(--time, 320ms) var(--wait, 0ms) ease-out both;
+  }
+
+  .stamp-in {
+    animation: stamp 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+
+  .turn-in {
+    animation: turn 260ms ease-out both;
+  }
+
+  .peek {
+    animation: peek var(--peek-time, 2400ms) ease-in-out both;
+  }
+
+  .pup-body {
+    transform-origin: 100px 190px;
+    animation: breathe 3.6s ease-in-out infinite;
+  }
+
+  .pup-eyes {
+    transform-origin: 100px 116px;
+    animation: blink 5.2s infinite;
+  }
+
+  .pup-tail {
+    transform-origin: 152px 164px;
+    animation: wag 2.8s ease-in-out infinite;
+  }
+
+  .pup[data-mood="happy"] .pup-body {
+    animation: hop 560ms ease-out 3;
+  }
+
+  .pup[data-mood="happy"] .pup-tail,
+  .pup[data-mood="celebrating"] .pup-tail {
+    animation-duration: 260ms;
+  }
+
+  .pup[data-mood="celebrating"] .pup-body {
+    animation: dance 1.1s ease-in-out infinite;
+  }
+
+  .pup[data-mood="celebrating"] {
+    animation: spin 900ms ease-in-out;
+  }
+}
+
+.pup[data-mood="happy"] .pup-ear-left,
+.pup[data-mood="celebrating"] .pup-ear-left {
+  transform: rotate(38deg);
+  transform-origin: 54px 82px;
+}
+
+.pup[data-mood="happy"] .pup-ear-right,
+.pup[data-mood="celebrating"] .pup-ear-right {
+  transform: rotate(-10deg);
+  transform-origin: 148px 84px;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.9) rotate(14deg);
+  }
+}
+@keyframes turn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes peek {
+  0%,
+  100% {
+    transform: translateY(130%);
+  }
+  12%,
+  88% {
+    transform: none;
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.015, 0.98);
+  }
+}
+@keyframes blink {
+  0%,
+  95%,
+  100% {
+    transform: none;
+  }
+  97.5% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes wag {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+}
+@keyframes hop {
+  0%,
+  100% {
+    transform: scale(1.05, 0.93);
+  }
+  45% {
+    transform: translateY(-16px) scale(0.97, 1.04);
+  }
+}
+@keyframes dance {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  25%,
+  75% {
+    transform: translateY(-9px);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+@keyframes spin {
+  from {
+    transform: rotate(-360deg) scale(0.6);
+  }
 }

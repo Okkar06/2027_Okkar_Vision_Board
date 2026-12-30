@@ -2,16 +2,52 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f7f7f5" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#e6d9c3" />
     <meta
       name="description"
-      content="A personal 2027 vision board and goal tracker."
+      content="A bullet journal for 2027: goals, trips, savings, wins and monthly notes."
     />
-    <title>2027 Vision Board</title>
+    <meta name="apple-mobile-web-app-title" content="My 2027" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link
+      rel="preload"
+      href="./node_modules/@fontsource/gaegu/files/gaegu-latin-700-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="./node_modules/@fontsource/patrick-hand/files/patrick-hand-latin-400-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <title>2027 vision board</title>
+    <script>
+      // Set the theme before first paint. src/hooks/useTheme.ts takes over.
+      (function () {
+        var theme;
+        try {
+          theme = localStorage.getItem("vb2027:theme");
+        } catch (error) {}
+        if (theme !== "day" && theme !== "night") {
+          theme = matchMedia("(prefers-color-scheme: dark)").matches
+            ? "night"
+            : "day";
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>This journal needs JavaScript to open.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
