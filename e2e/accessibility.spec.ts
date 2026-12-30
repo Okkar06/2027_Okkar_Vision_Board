@@ -1,5 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { unlock } from "./unlock";
+
+test.beforeEach(({ page }) => unlock(page, "myat-thiri"));
 
 const VIEWS = ["cover", "goals", "travel", "money", "wins", "reflect"];
 
@@ -37,6 +40,16 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page);
     });
 
+    test("the PIN page has no detectable accessibility problems", async ({
+      page,
+    }) => {
+      await page.goto("./#/okkar/cover");
+      await page.getByLabel("PIN").fill("0");
+      await page.getByRole("button", { name: "Open journal" }).click();
+      await expect(page.getByRole("alert")).toContainText("isn’t right");
+      await expectAccessible(page);
+    });
+
     test("edit mode has no detectable accessibility problems", async ({
       page,
     }) => {
@@ -49,7 +62,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     test("back pocket has no detectable accessibility problems", async ({
       page,
     }) => {
-      await page.goto("./#/okkar/cover");
+      await page.goto("./#/myat-thiri/cover");
       await page.getByRole("button", { name: "Back pocket" }).click();
       await page.getByRole("button", { name: "Reset…" }).click();
       await expectAccessible(page);

@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { unlock } from "./unlock";
+
+test.beforeEach(({ page }) => unlock(page, "myat-thiri"));
 
 test("a ticked goal is still ticked after a reload", async ({ page }) => {
   await page.goto("./#/goals");
@@ -10,23 +13,33 @@ test("a ticked goal is still ticked after a reload", async ({ page }) => {
 });
 
 test("two people keep separate journals", async ({ page }) => {
-  await page.goto("./");
-  await page.getByRole("link", { name: "Okkar" }).click();
-  await page.getByRole("link", { name: "Goals", exact: true }).click();
-  await expect(page.getByText("waiting for their first goals")).toBeVisible();
-  await page.getByRole("button", { name: "Edit board" }).click();
-  await page.getByLabel("Name of the new category").fill("Music");
-  await page.getByLabel("Name of the new category").press("Enter");
-
-  await page.getByRole("link", { name: /Switch journal/ }).click();
-  await page.getByRole("link", { name: "Myat Thiri" }).click();
-  await page.getByRole("link", { name: "Goals", exact: true }).click();
-  await expect(page.getByRole("checkbox", { name: "Crochet" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Music" })).toHaveCount(0);
-
+  await unlock(page, "okkar");
   await page.goto("./#/okkar/goals");
+  await page.getByRole("checkbox", { name: "English" }).check();
+  await expect(page.getByRole("checkbox", { name: "Chinese" })).toBeVisible();
+
+  await unlock(page, "myat-thiri");
+  await page.goto("./#/myat-thiri/goals");
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Music" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Crochet" })).toBeVisible();
+  await expect(
+    page.getByRole("checkbox", { name: "English" }),
+  ).not.toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Chinese" })).toHaveCount(0);
+});
+
+test("switching journals locks both", async ({ page }) => {
+  await page.goto("./#/myat-thiri/cover");
+  await page.getByRole("link", { name: /Switch journal/ }).click();
+  for (const name of ["Myat Thiri", "Okkar"]) {
+    await page.getByRole("link", { name }).click();
+    await expect(page.getByLabel("PIN")).toBeFocused();
+    await expect(page.locator(".notebook")).toHaveCount(0);
+    await page.getByLabel("PIN").fill("0");
+    await page.getByLabel("PIN").press("Enter");
+    await expect(page.getByRole("alert")).toContainText("isn’t right");
+    await page.getByRole("link", { name: "Back to both journals" }).click();
+  }
 });
 
 test("works with the keyboard alone", async ({ page }) => {

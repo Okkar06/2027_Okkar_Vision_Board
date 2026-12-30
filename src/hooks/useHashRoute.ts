@@ -17,6 +17,10 @@ let navigated = false;
 /** True once the user has moved between pages, not on the first load. */
 export const hasNavigated = () => navigated;
 
+export function markNavigated() {
+  navigated = true;
+}
+
 function decode(text: string | undefined): string | undefined {
   try {
     return text && decodeURIComponent(text);
@@ -56,7 +60,7 @@ export function useHashRoute() {
   const [route, setRoute] = useState(readHash);
   useEffect(() => {
     const handleChange = () => {
-      navigated = true;
+      markNavigated();
       setRoute(readHash());
     };
     window.addEventListener("hashchange", handleChange);

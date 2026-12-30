@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { initialCategories } from "./goals";
+import { PROFILES } from "./profiles";
 
 describe("initial goal data", () => {
   it("contains the ten requested categories and thirty goals", () => {
@@ -32,5 +33,18 @@ describe("initial goal data", () => {
       "full-time-job",
       "fixed-portfolio",
     ]);
+  });
+});
+
+describe.each(PROFILES)("$name’s goals", ({ categories, trackers }) => {
+  it("has a unique ID for every category and goal", () => {
+    const goals = categories.flatMap((category) => category.goals);
+    for (const items of [categories, goals]) {
+      const ids = items.map(({ id }) => id);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+    for (const { goalId } of trackers) {
+      expect(goals.some(({ id }) => id === goalId)).toBe(true);
+    }
   });
 });
