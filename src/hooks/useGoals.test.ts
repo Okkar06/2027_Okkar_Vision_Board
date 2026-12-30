@@ -1,8 +1,14 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { initialCategories } from "../data/goals";
-import { LEGACY_KEY, STORAGE_KEY, UNREADABLE_KEY } from "../state/storage";
+import { myatThiri, okkar } from "../data/profiles";
+import { unreadableKey } from "../state/storage";
 import { useGoals, type GoalsApi } from "./useGoals";
+
+// Literal keys on purpose: renaming one would lose somebody's saved journal.
+const STORAGE_KEY = "vb2027:board";
+const LEGACY_KEY = "vb2027:progress";
+const UNREADABLE_KEY = "vb2027:board:unreadable";
 
 function goalIn(api: GoalsApi, id: string) {
   return api.categories
@@ -16,7 +22,7 @@ describe("useGoals", () => {
   });
 
   it("toggles completion, adds a completion date, and persists progress", () => {
-    const { result, unmount } = renderHook(() => useGoals());
+    const { result, unmount } = renderHook(() => useGoals(myatThiri));
 
     act(() => void result.current.toggleGoal("english"));
     expect(goalIn(result.current, "english")?.done).toBe(true);
@@ -25,7 +31,7 @@ describe("useGoals", () => {
     );
 
     unmount();
-    const reloaded = renderHook(() => useGoals()).result;
+    const reloaded = renderHook(() => useGoals(myatThiri)).result;
     expect(goalIn(reloaded.current, "english")?.done).toBe(true);
 
     act(() => void reloaded.current.toggleGoal("english"));
@@ -33,7 +39,7 @@ describe("useGoals", () => {
   });
 
   it("reports when a tick finishes a category", () => {
-    const { result } = renderHook(() => useGoals());
+    const { result } = renderHook(() => useGoals(myatThiri));
     let outcome: ReturnType<GoalsApi["toggleGoal"]>;
 
     act(() => void (outcome = result.current.toggleGoal("english")));
@@ -59,7 +65,7 @@ describe("useGoals", () => {
     });
     window.localStorage.setItem(LEGACY_KEY, legacy);
 
-    const { result } = renderHook(() => useGoals());
+    const { result } = renderHook(() => useGoals(myatThiri));
     const careerGoals = result.current.categories[0]?.goals;
     expect(careerGoals?.[0]?.done).toBe(true);
     expect(careerGoals?.[1]).toMatchObject({
@@ -71,13 +77,13 @@ describe("useGoals", () => {
     act(() => void result.current.resetEverything());
     expect(window.localStorage.getItem(LEGACY_KEY)).toBe(legacy);
     // The reset must stick: version 1 is not migrated a second time.
-    const reloaded = renderHook(() => useGoals()).result;
+    const reloaded = renderHook(() => useGoals(myatThiri)).result;
     expect(reloaded.current.categories).toEqual(initialCategories);
   });
 
   it("copies unreadable saved data aside and rejects invalid imports", () => {
     window.localStorage.setItem(STORAGE_KEY, "{not json");
-    const { result } = renderHook(() => useGoals());
+    const { result } = renderHook(() => useGoals(myatThiri));
 
     expect(result.current.categories).toEqual(initialCategories);
     expect(window.localStorage.getItem(UNREADABLE_KEY)).toBe("{not json");
@@ -87,7 +93,7 @@ describe("useGoals", () => {
   });
 
   it("imports version 1 progress and resets to source defaults", () => {
-    const { result } = renderHook(() => useGoals());
+    const { result } = renderHook(() => useGoals(myatThiri));
     const backup = JSON.stringify({
       version: 1,
       categories: [
@@ -117,7 +123,7 @@ describe("useGoals", () => {
   });
 
   it("resets progress without touching custom goals, money or reflections", () => {
-    const { result } = renderHook(() => useGoals());
+    const { result } = renderHook(() => useGoals(myatThiri));
     act(() => {
       result.current.addGoal("skills", "Learn to whistle", "whistle");
       result.current.toggleGoal("whistle");
@@ -135,7 +141,7 @@ describe("useGoals", () => {
   });
 
   it("restores the previous board for undo", () => {
-    const { result } = renderHook(() => useGoals());
+    const { result } = renderHook(() => useGoals(myatThiri));
     act(() => {
       result.current.toggleGoal("crochet");
       const before = result.current.deleteCategory("fun-activities");
@@ -145,7 +151,7 @@ describe("useGoals", () => {
   });
 
   it("follows changes made in another tab", () => {
-    const { result } = renderHook(() => useGoals());
+    const { result } = renderHook(() => useGoals(myatThiri));
     const other = structuredClone(result.current.board);
     other.reflections["02"] = "From the other tab";
     act(() => {
@@ -162,7 +168,7 @@ describe("useGoals", () => {
   it("reports unreadable data and never replaces an earlier copy", () => {
     window.localStorage.setItem(UNREADABLE_KEY, "first");
     window.localStorage.setItem(STORAGE_KEY, '{"version":3}');
-    const { result } = renderHook(() => useGoals());
+    const { result } = renderHook(() => useGoals(myatThiri));
     expect(result.current.unreadable).toBe('{"version":3}');
     expect(window.localStorage.getItem(UNREADABLE_KEY)).toBe("first");
     const keys = Array.from({ length: window.localStorage.length }, (_, i) =>
@@ -176,7 +182,7 @@ describe("useGoals", () => {
   });
 
   it("catches up with storage when the page comes back", () => {
-    const { result } = renderHook(() => useGoals());
+    const { result } = renderHook(() => useGoals(myatThiri));
     const other = structuredClone(result.current.board);
     other.reflections["05"] = "Missed while away";
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(other));
@@ -185,7 +191,7 @@ describe("useGoals", () => {
   });
 
   it("says so when a change can't be saved", () => {
-    const { result } = renderHook(() => useGoals());
+    const { result } = renderHook(() => useGoals(myatThiri));
     const setItem = vi
       .spyOn(Object.getPrototypeOf(window.localStorage) as Storage, "setItem")
       .mockImplementation(() => {
@@ -194,5 +200,20 @@ describe("useGoals", () => {
     act(() => void result.current.toggleGoal("english"));
     expect(result.current.saveFailed).toBe(true);
     setItem.mockRestore();
+  });
+
+  it("saves the two journals apart", () => {
+    const hers = renderHook(() => useGoals(myatThiri)).result;
+    const his = renderHook(() => useGoals(okkar)).result;
+    act(() => {
+      hers.current.toggleGoal("english");
+      his.current.addCategory("Music", "🎵", "music");
+    });
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    act(() => void his.current.resetEverything());
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(saved);
+    expect(goalIn(hers.current, "english")?.done).toBe(true);
+    expect(hers.current.categories).toHaveLength(initialCategories.length);
+    expect(unreadableKey(okkar)).not.toBe(unreadableKey(myatThiri));
   });
 });

@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
-import * as actions from "./actions";
-import { INVALID_BACKUP, NEWER_BACKUP, parseBoard } from "./migrate";
-import { createBoard } from "./schema";
+import { myatThiri, okkar } from "../data/profiles";
+import { createActions } from "./actions";
+import {
+  INVALID_BACKUP,
+  NEWER_BACKUP,
+  readBackup,
+  writeBackup,
+} from "./migrate";
+import { createBoard as create, type BoardState } from "./schema";
+
+const actions = createActions(myatThiri);
+const createBoard = () => create(myatThiri.trackers);
+const parseBoard = (contents: string, current: BoardState = createBoard()) =>
+  readBackup(contents, myatThiri, current);
 
 const v1 = (goals: unknown[]) =>
   JSON.stringify({ version: 1, categories: [{ id: "studies", goals }] });
@@ -15,6 +26,8 @@ describe("parseBoard", () => {
     board = actions.setReflection(board, "03", "Spring!");
     board = actions.setCurrency(board, "$");
     board = actions.updateTracker(board, "student-loan", { total: 12.5 });
+    expect(parseBoard(writeBackup(board, myatThiri))).toEqual(board);
+    // Backups from before there were two journals have no owner.
     expect(parseBoard(JSON.stringify(board))).toEqual(board);
   });
 
@@ -66,5 +79,17 @@ describe("parseBoard", () => {
     ],
   ])("rejects %s", (_name, contents) => {
     expect(() => parseBoard(contents)).toThrow(INVALID_BACKUP);
+  });
+
+  it("keeps each person's backup out of the other journal", () => {
+    const empty = create();
+    const theirs = writeBackup(createBoard(), myatThiri);
+    expect(() => readBackup(theirs, okkar, empty)).toThrow("Myat Thiri");
+    expect(() => readBackup(v1([]), okkar, empty)).toThrow("Myat Thiri");
+    expect(() => parseBoard(writeBackup(empty, okkar))).toThrow("Okkar");
+    expect(readBackup(writeBackup(empty, okkar), okkar, empty)).toEqual(empty);
+    expect(() => parseBoard('{"profile":"nobody","version":2}')).toThrow(
+      INVALID_BACKUP,
+    );
   });
 });

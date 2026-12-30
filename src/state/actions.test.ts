@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { initialCategories } from "../data/goals";
-import * as actions from "./actions";
-import { resolveBoard } from "./resolve";
-import { createBoard, type BoardState, type Tracker } from "./schema";
+import { initialCategories, type Category } from "../data/goals";
+import { myatThiri } from "../data/profiles";
+import { createActions, trackerProgress } from "./actions";
+import { resolveBoard as resolve } from "./resolve";
+import { createBoard as create, type BoardState, type Tracker } from "./schema";
+
+const actions = createActions(myatThiri);
+const createBoard = () => create(myatThiri.trackers);
+const resolveBoard = (
+  board: BoardState,
+  seed: Category[] = initialCategories,
+) => resolve(board, seed);
 
 const goalIds = (board: BoardState, categoryId: string) =>
   resolveBoard(board)
@@ -133,28 +141,24 @@ describe("trackerProgress", () => {
   };
 
   it("measures against the chosen fraction", () => {
-    expect(actions.trackerProgress(loan)).toEqual({
+    expect(trackerProgress(loan)).toEqual({
       share: 0.25,
       percent: 50,
       remaining: 250,
       reached: false,
     });
-    expect(actions.trackerProgress({ ...loan, current: 500 })?.reached).toBe(
-      true,
-    );
-    expect(actions.trackerProgress({ ...loan, current: 499.9 })?.percent).toBe(
-      99,
-    );
+    expect(trackerProgress({ ...loan, current: 500 })?.reached).toBe(true);
+    expect(trackerProgress({ ...loan, current: 499.9 })?.percent).toBe(99);
   });
 
   it.each([29, 57, 58])("shows %i of 100 without rounding down", (current) => {
     const tracker = { ...loan, total: 100, current, fraction: 1 };
-    expect(actions.trackerProgress(tracker)?.percent).toBe(current);
+    expect(trackerProgress(tracker)?.percent).toBe(current);
   });
 
   it("has nothing to show until amounts are entered", () => {
-    expect(actions.trackerProgress({ ...loan, total: null })).toBeNull();
-    expect(actions.trackerProgress({ ...loan, total: 0 })).toBeNull();
+    expect(trackerProgress({ ...loan, total: null })).toBeNull();
+    expect(trackerProgress({ ...loan, total: 0 })).toBeNull();
     expect(createBoard().trackers.every(({ total }) => total === null)).toBe(
       true,
     );

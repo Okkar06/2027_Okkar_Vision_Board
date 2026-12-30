@@ -1,46 +1,52 @@
+import type { Profile } from "../data/profiles";
 import { parseBoard } from "./migrate";
 import { createBoard, type BoardState } from "./schema";
 
-export const STORAGE_KEY = "vb2027:board";
-/** Where version 1 kept its progress. Read once to migrate, never written. */
-export const LEGACY_KEY = "vb2027:progress";
 /** Saved data that could not be read is copied here instead of being lost. */
-export const UNREADABLE_KEY = "vb2027:board:unreadable";
+export const unreadableKey = ({ storageKey }: Profile) =>
+  `${storageKey}:unreadable`;
 
 /** Copies data this version can't use. An earlier copy is never replaced. */
-export function setAside(contents: string) {
-  const existing = window.localStorage.getItem(UNREADABLE_KEY);
+export function setAside(profile: Profile, contents: string) {
+  const key = unreadableKey(profile);
+  const existing = window.localStorage.getItem(key);
   if (existing === contents) return;
   window.localStorage.setItem(
-    existing === null ? UNREADABLE_KEY : `${UNREADABLE_KEY}:${Date.now()}`,
+    existing === null ? key : `${key}:${Date.now()}`,
     contents,
   );
 }
 
 /** `unreadable` holds saved data that could not be used, so the UI can say so. */
-export function loadBoard(): { board: BoardState; unreadable: string | null } {
+export function loadBoard(profile: Profile): {
+  board: BoardState;
+  unreadable: string | null;
+} {
   let unreadable: string | null = null;
   try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const stored = window.localStorage.getItem(profile.storageKey);
     if (stored !== null) {
       try {
-        return { board: parseBoard(stored), unreadable };
+        return { board: parseBoard(stored, profile), unreadable };
       } catch {
         unreadable = stored;
-        setAside(stored);
+        setAside(profile, stored);
       }
     }
-    const legacy = window.localStorage.getItem(LEGACY_KEY);
-    if (legacy !== null) return { board: parseBoard(legacy), unreadable };
+    const legacy = profile.legacyKey
+      ? window.localStorage.getItem(profile.legacyKey)
+      : null;
+    if (legacy !== null)
+      return { board: parseBoard(legacy, profile), unreadable };
   } catch {
-    // Storage is blocked or the old data is damaged: start from goals.ts.
+    // Storage is blocked or the old data is damaged: start from the defaults.
   }
-  return { board: createBoard(), unreadable };
+  return { board: createBoard(profile.trackers), unreadable };
 }
 
-export function saveBoard(board: BoardState): boolean {
+export function saveBoard(profile: Profile, board: BoardState): boolean {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(board));
+    window.localStorage.setItem(profile.storageKey, JSON.stringify(board));
     return true;
   } catch {
     return false;

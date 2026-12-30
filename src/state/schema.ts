@@ -53,7 +53,8 @@ export const LIMITS = {
   currency: 5,
 } as const;
 
-export function createBoard(): BoardState {
+/** An untouched board. `trackers` are the owner's default money trackers. */
+export function createBoard(trackers: Tracker[] = []): BoardState {
   return {
     version: BOARD_VERSION,
     progress: {},
@@ -69,26 +70,7 @@ export function createBoard(): BoardState {
       goalOrder: {},
     },
     currency: "",
-    trackers: [
-      {
-        id: "university-savings",
-        kind: "savings",
-        title: "University savings",
-        goalId: "save-for-university",
-        total: null,
-        current: null,
-        fraction: 1,
-      },
-      {
-        id: "student-loan",
-        kind: "loan",
-        title: "Student loan",
-        goalId: "student-loan",
-        total: null,
-        current: null,
-        fraction: 0.5,
-      },
-    ],
+    trackers,
     reflections: {},
   };
 }

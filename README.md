@@ -1,8 +1,11 @@
 # 2027 vision board
 
-A bullet journal for 2027 that lives in the browser. Tick goals, watch the year
+Two bullet journals for 2027, one for Okkar and one for Myat Thiri, that live in
+the browser. Tick goals, watch the year
 go round, collect passport stamps and look back on your wins. It works offline,
 installs like an app, and keeps everything on your own device.
+
+![The first page: two notebooks, one for each person](docs/screenshots/chooser-day.png)
 
 ![The cover: a year ring around the hand-lettered 2027, and the contents page](docs/screenshots/cover-day.png)
 
@@ -12,6 +15,8 @@ installs like an app, and keeps everything on your own device.
 
 ## Features
 
+- **First page:** choose whose journal to open. Each has its own goals, saved
+  data and backups
 - **Cover:** year-progress ring, overall completion and a contents page
 - **Goals:** ink ticks and strike-throughs, notes, petals for each goal and a
   bigger celebration when a category is complete
@@ -31,7 +36,7 @@ installs like an app, and keeps everything on your own device.
 Everything is saved in this browser's local storage and is never uploaded.
 Clearing site data deletes it, so export a backup now and then from **Back
 pocket → Export**. Import the file on another device to move your journal. Older
-backups still work.
+backups still work. A backup only opens in the journal it came from.
 
 The share image contains only goals, ticks and the completion percentage. Money
 amounts, notes and reflections are left out.
@@ -60,7 +65,7 @@ Before the first browser test, run
 
 ## Changing the default goals
 
-Edit `src/data/goals.ts`. Changes made in the app are stored separately and
+Edit `src/data/okkar.ts` for Okkar or `src/data/goals.ts` for Myat Thiri. Changes made in the app are stored separately and
 layered on top, so new and reworded defaults still show up. Keep each `id`
 unchanged so saved progress still matches its goal.
 

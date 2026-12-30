@@ -10,9 +10,9 @@ export function downloadFile(file: Blob, name: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export function exportBoard(contents: string) {
+export function exportBoard(contents: string, profileId: string) {
   downloadFile(
     new Blob([contents], { type: "application/json" }),
-    `vision-board-2027-${today()}.json`,
+    `vision-board-2027-${profileId}-${today()}.json`,
   );
 }

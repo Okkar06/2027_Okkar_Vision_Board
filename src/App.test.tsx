@@ -61,11 +61,26 @@ describe("App", () => {
     expect(within(studies).getByLabelText("Goal: CCNA")).toBeInTheDocument();
   });
 
+  it("asks whose journal to open first", async () => {
+    window.location.hash = "";
+    const user = userEvent.setup();
+    render(<App />);
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(
+      ["Okkar", "Myat Thiri"],
+    );
+    await user.click(screen.getByRole("link", { name: "Myat Thiri" }));
+    expect(
+      await screen.findByRole("heading", {
+        name: "Myat Thiri’s 2027 vision board",
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("shows the cover with overall progress", () => {
     window.location.hash = "#/cover";
     render(<App />);
     expect(
-      screen.getByRole("heading", { name: "2027 vision board" }),
+      screen.getByRole("heading", { name: "Myat Thiri’s 2027 vision board" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("progressbar", { name: "Overall progress" }),

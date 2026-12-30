@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { myatThiri, PROFILES, type Profile } from "../data/profiles";
 
 export const VIEWS = [
   "cover",
@@ -24,11 +25,30 @@ function decode(text: string | undefined): string | undefined {
   }
 }
 
-function readHash(): { view: View; section?: string } {
-  const [view, section] = window.location.hash.replace(/^#\/?/, "").split("/");
-  return VIEWS.includes(view as View)
-    ? { view: view as View, section: decode(section) }
-    : { view: "cover" };
+type Route = {
+  /** Missing on the first page, where a person is chosen. */
+  profile?: Profile;
+  view: View;
+  section?: string;
+};
+
+export function linkTo(profileId: string, view: View, section?: string) {
+  const end = section ? `/${encodeURIComponent(section)}` : "";
+  return `#/${profileId}/${view}${end}`;
+}
+
+function readHash(): Route {
+  const parts = window.location.hash.replace(/^#\/?/, "").split("/");
+  const isView = (part?: string): part is View => VIEWS.includes(part as View);
+  const [first] = parts;
+  // Links made before there were two journals start with the view.
+  const profile = isView(first)
+    ? myatThiri
+    : PROFILES.find(({ id }) => id === first);
+  const [view, section] = isView(first) ? parts : parts.slice(1);
+  return isView(view)
+    ? { profile, view, section: decode(section) }
+    : { profile, view: "cover" };
 }
 
 /** Hash links keep refresh and the back button working on GitHub Pages. */

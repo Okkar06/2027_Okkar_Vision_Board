@@ -9,7 +9,7 @@ const FILE_NAME = "my-2027-vision-board.png";
 
 /** Draws the poster off screen, then offers the picture to share or save. */
 export default function SharePanel() {
-  const { categories } = useBoard();
+  const { categories, profile } = useBoard();
   const poster = useRef<HTMLDivElement>(null);
   const [image, setImage] = useState<{ file: File; url: string } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -80,7 +80,7 @@ export default function SharePanel() {
             className="pointer-events-none fixed left-0 top-0 -z-10 h-0 w-0 overflow-hidden"
           >
             <div ref={poster}>
-              <Poster categories={categories} />
+              <Poster categories={categories} name={profile.name} />
             </div>
           </div>,
           document.body,

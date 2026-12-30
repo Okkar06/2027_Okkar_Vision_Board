@@ -168,7 +168,9 @@ export const BackPocket = forwardRef<BackPocketHandle, BackPocketProps>(
               <button
                 type="button"
                 className="btn"
-                onClick={() => exportBoard(board.exportProgress())}
+                onClick={() =>
+                  exportBoard(board.exportProgress(), board.profile.id)
+                }
               >
                 Export
               </button>
