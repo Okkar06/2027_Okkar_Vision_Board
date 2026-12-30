@@ -29,6 +29,14 @@ for (const colorScheme of ["light", "dark"] as const) {
       });
     }
 
+    test("the first page has no detectable accessibility problems", async ({
+      page,
+    }) => {
+      await page.goto("./");
+      await expect(page.getByRole("link", { name: "Okkar" })).toBeVisible();
+      await expectAccessible(page);
+    });
+
     test("edit mode has no detectable accessibility problems", async ({
       page,
     }) => {
@@ -41,7 +49,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     test("back pocket has no detectable accessibility problems", async ({
       page,
     }) => {
-      await page.goto("./");
+      await page.goto("./#/okkar/cover");
       await page.getByRole("button", { name: "Back pocket" }).click();
       await page.getByRole("button", { name: "Reset…" }).click();
       await expectAccessible(page);

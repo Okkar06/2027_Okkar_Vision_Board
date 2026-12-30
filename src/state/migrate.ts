@@ -1,4 +1,4 @@
-import { initialCategories } from "../data/goals";
+import { myatThiri, PROFILES, type Profile } from "../data/profiles";
 import {
   BOARD_VERSION,
   createBoard,
@@ -17,11 +17,12 @@ export const NEWER_BACKUP =
 /** Version 1 stored only progress: `{ categories: [{ id, goals: [...] }] }`. */
 function readV1Progress(
   value: Record<string, unknown>,
+  profile: Profile,
 ): Record<string, GoalProgress> {
   if (!Array.isArray(value.categories)) throw new Error(INVALID_BACKUP);
 
   const seedDone = new Map(
-    initialCategories.flatMap(({ goals }) =>
+    profile.categories.flatMap(({ goals }) =>
       goals.map(({ id, done }) => [id, done] as const),
     ),
   );
@@ -62,7 +63,8 @@ function readV1Progress(
  */
 export function readBoard(
   value: unknown,
-  current: BoardState = createBoard(),
+  profile: Profile,
+  current: BoardState = createBoard(profile.trackers),
 ): BoardState {
   if (!isRecord(value)) throw new Error(INVALID_BACKUP);
   if (typeof value.version === "number" && value.version > BOARD_VERSION) {
@@ -76,7 +78,7 @@ export function readBoard(
         ...Object.fromEntries(
           Object.entries(current.progress).filter(([id]) => custom.has(id)),
         ),
-        ...readV1Progress(value),
+        ...readV1Progress(value, profile),
       },
     };
   }
@@ -84,12 +86,41 @@ export function readBoard(
   return value;
 }
 
-export function parseBoard(contents: string, current?: BoardState): BoardState {
-  let value: unknown;
+function parseJson(contents: string): unknown {
   try {
-    value = JSON.parse(contents);
+    return JSON.parse(contents);
   } catch {
     throw new Error(INVALID_BACKUP);
   }
-  return readBoard(value, current);
+}
+
+/** Reads what the browser saved for one person. */
+export function parseBoard(contents: string, profile: Profile): BoardState {
+  return readBoard(parseJson(contents), profile);
+}
+
+/** A backup file is a board plus the ID of the person it belongs to. */
+export function writeBackup(board: BoardState, profile: Profile): string {
+  return JSON.stringify({ profile: profile.id, ...board }, null, 2);
+}
+
+/** Reads a backup file. Refuses one that belongs to somebody else's journal. */
+export function readBackup(
+  contents: string,
+  profile: Profile,
+  current: BoardState,
+): BoardState {
+  const value = parseJson(contents);
+  if (!isRecord(value)) throw new Error(INVALID_BACKUP);
+  // Backups made before there were two journals all come from the first one.
+  const { profile: ownerId = myatThiri.id, ...board } = value;
+  if (ownerId !== profile.id) {
+    const owner = PROFILES.find(({ id }) => id === ownerId);
+    throw new Error(
+      owner
+        ? `This backup is from ${owner.name}’s journal. Open that journal to import it.`
+        : INVALID_BACKUP,
+    );
+  }
+  return readBoard(board, profile, current);
 }

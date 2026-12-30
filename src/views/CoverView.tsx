@@ -5,11 +5,12 @@ import { InkBar } from "../components/journal/InkBar";
 import { Mascot, type Mood } from "../components/journal/Mascot";
 import { useTitleFocus } from "../components/ViewTitle";
 import { YearRing } from "../components/YearRing";
+import { linkTo } from "../hooks/useHashRoute";
 import { useToday } from "../hooks/useToday";
 import { countGoals, isComplete } from "../state/resolve";
 
 export default function CoverView({ mood }: { mood: Mood }) {
-  const { categories } = useBoard();
+  const { categories, profile } = useBoard();
   const date = useToday();
   const title = useTitleFocus();
   const { done, total, percent } = countGoals(categories);
@@ -23,7 +24,7 @@ export default function CoverView({ mood }: { mood: Mood }) {
           style={{ "--tape": "var(--highlight)" } as React.CSSProperties}
         />
         <h1 ref={title} id="view-title" tabIndex={-1} className="sr-only">
-          2027 vision board
+          {profile.name}’s 2027 vision board
         </h1>
         <div className="relative mx-auto w-full max-w-[29rem]">
           <YearRing date={date} />
@@ -62,7 +63,7 @@ export default function CoverView({ mood }: { mood: Mood }) {
             return (
               <li key={category.id}>
                 <a
-                  href={`#/goals/${encodeURIComponent(category.id)}`}
+                  href={linkTo(profile.id, "goals", category.id)}
                   className="hand group flex min-h-11 items-center gap-2 text-xl"
                 >
                   <span aria-hidden="true">{category.emoji}</span>
@@ -90,7 +91,7 @@ export default function CoverView({ mood }: { mood: Mood }) {
         {categories.length === 0 && (
           <p className="hand text-xl text-ink-soft">
             No categories yet. Add one on the{" "}
-            <a className="underline" href="#/goals">
+            <a className="underline" href={linkTo(profile.id, "goals")}>
               Goals page
             </a>
             .

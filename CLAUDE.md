@@ -1,6 +1,7 @@
 # Project overview
 
-A personal 2027 bullet journal: goals, trips, money, wins and reflections.
+Two 2027 bullet journals, for Okkar and Myat Thiri, chosen on the first page:
+goals, trips, money, wins and reflections.
 Static GitHub Pages site and installable offline app. No backend.
 
 ## Stack and commands
@@ -16,7 +17,10 @@ Static GitHub Pages site and installable offline app. No backend.
 
 ## Structure
 
-- `src/data/goals.ts`: seed categories and goals
+- `src/data/`: `profiles.ts` (who the journals belong to, their defaults and
+  storage keys), `goals.ts` (Myat Thiri's seed goals), `okkar.ts` (Okkar's seed
+  goals, empty until he provides them)
+- `src/App.tsx`: routes to `ChooserView` or one person's `Journal.tsx`
 - `src/state/`: pure board logic
   - `schema.ts`: `BoardState` type, validation, length limits
   - `migrate.ts`: reads any supported saved or imported version
@@ -35,17 +39,25 @@ Static GitHub Pages site and installable offline app. No backend.
 
 ## Data model
 
-**goals.ts is the source of truth. Local storage holds only what the user
-changed.** Keep goal IDs stable: progress, map pins (`travel/trips.ts`) and the
+**The seed files are the source of truth. Local storage holds only what the user
+changed.** Seed-dependent functions take the `Profile`; never import a seed file
+directly. Keep goal IDs stable: progress, map pins (`travel/trips.ts`) and the
 default money trackers refer to them.
 
-- `vb2027:board`: current `BoardState` (version 2), also the export format
-- `vb2027:progress`: version 1 progress. Migrated on load, never written
-- `vb2027:board:unreadable`: copy of saved data that failed to parse. Later
+- `vb2027:board`: Myat Thiri's current `BoardState` (version 2). It predates
+  profiles, so it has no name in it. Do not rename it: that loses her data
+- `vb2027:okkar:board`: Okkar's `BoardState`
+- `vb2027:progress`: Myat Thiri's version 1 progress. Migrated on load, never
+  written
+- `<board key>:unreadable`: copy of saved data that failed to parse. Later
   copies get a timestamp suffix, and the UI offers a download
 - `vb2027:theme`: `day` or `night`. Missing means follow the system. Also read
   by the inline script in `index.html`
 - `vb2027:still`: `yes` when the puppy's idle movement is switched off
+
+A backup file is a `BoardState` plus `profile`, the owner's ID. A file without
+one is Myat Thiri's. Links look like `#/okkar/goals`; build them with `linkTo`.
+Old links without a person open Myat Thiri's journal.
 
 To change the saved shape: bump `BOARD_VERSION`, add a migration in
 `migrate.ts`, and add a test with a real file of the old version.

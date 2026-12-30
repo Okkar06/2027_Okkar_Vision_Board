@@ -9,7 +9,13 @@ import { Mascot } from "../journal/Mascot";
 export const POSTER_WIDTH = 1080;
 
 /** The board as a picture. Never add money, notes or reflections here. */
-export function Poster({ categories }: { categories: Category[] }) {
+export function Poster({
+  categories,
+  name,
+}: {
+  categories: Category[];
+  name: string;
+}) {
   const { done, total, percent } = countGoals(categories);
   return (
     <div
@@ -24,7 +30,7 @@ export function Poster({ categories }: { categories: Category[] }) {
     >
       <div className="flex items-end justify-between">
         <div>
-          <p className="title text-4xl">My vision board</p>
+          <p className="title text-4xl">{name}’s vision board</p>
           <YearLettering className="w-[30rem]" />
         </div>
         <Mascot

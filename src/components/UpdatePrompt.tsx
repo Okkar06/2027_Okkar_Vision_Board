@@ -1,19 +1,14 @@
-import { useRegisterSW } from "virtual:pwa-register/react";
+type UpdatePromptProps = { onRefresh: () => void; onLater: () => void };
 
 /** Asks before refreshing to a new version, so nothing being typed is lost. */
-export function UpdatePrompt() {
-  const {
-    needRefresh: [needRefresh, setNeedRefresh],
-    updateServiceWorker,
-  } = useRegisterSW();
-  if (!needRefresh) return null;
+export function UpdatePrompt({ onRefresh, onLater }: UpdatePromptProps) {
   return (
     <div className="toast turn-in" role="alert">
       <p>A fresh version is ready.</p>
-      <button type="button" onClick={() => void updateServiceWorker(true)}>
+      <button type="button" onClick={onRefresh}>
         Refresh
       </button>
-      <button type="button" onClick={() => setNeedRefresh(false)}>
+      <button type="button" onClick={onLater}>
         Later
       </button>
     </div>

@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import * as actions from "../state/actions";
-import { parseBoard } from "../state/migrate";
+import type { Profile } from "../data/profiles";
+import { createActions } from "../state/actions";
+import { parseBoard, readBackup, writeBackup } from "../state/migrate";
 import { isComplete, resolveBoard } from "../state/resolve";
 import type { BoardState } from "../state/schema";
-import { loadBoard, saveBoard, setAside, STORAGE_KEY } from "../state/storage";
+import { loadBoard, saveBoard, setAside } from "../state/storage";
 
 /**
- * Owns the board: loads it, applies changes, saves every change and keeps other
+ * Owns one person's board: loads it, applies changes, saves every change and keeps other
  * open tabs in sync.
  */
-export function useGoals() {
-  const [initial] = useState(loadBoard);
+export function useGoals(profile: Profile) {
+  const [initial] = useState(() => loadBoard(profile));
   const [board, setBoard] = useState<BoardState>(initial.board);
   const [unreadable, setUnreadable] = useState(initial.unreadable);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -18,29 +19,32 @@ export function useGoals() {
   const latest = useRef(board);
 
   /** Saves and shows a new board. Returns the one it replaced, for undo. */
-  const commit = useCallback((next: BoardState): BoardState => {
-    const previous = latest.current;
-    if (next !== previous) {
-      latest.current = next;
-      setBoard(next);
-      isSaved.current = saveBoard(next);
-      setSaveFailed(!isSaved.current);
-    }
-    return previous;
-  }, []);
+  const commit = useCallback(
+    (next: BoardState): BoardState => {
+      const previous = latest.current;
+      if (next !== previous) {
+        latest.current = next;
+        setBoard(next);
+        isSaved.current = saveBoard(profile, next);
+        setSaveFailed(!isSaved.current);
+      }
+      return previous;
+    },
+    [profile],
+  );
 
   useEffect(() => {
     function follow(contents: string | null) {
       if (contents === null) return;
       try {
-        const next = parseBoard(contents);
+        const next = parseBoard(contents, profile);
         latest.current = next;
         setBoard(next);
       } catch {
         // Another tab runs a newer version. Keep its data before we overwrite it.
         setUnreadable(contents);
         try {
-          setAside(contents);
+          setAside(profile, contents);
         } catch {
           // Storage is full or blocked. The download offer still has the data.
         }
@@ -48,14 +52,14 @@ export function useGoals() {
     }
 
     function handleStorage(event: StorageEvent) {
-      if (event.key === STORAGE_KEY) follow(event.newValue);
+      if (event.key === profile.storageKey) follow(event.newValue);
     }
 
     /** A page brought back from the background may have missed changes. */
     function handleReturn() {
       if (document.visibilityState !== "visible" || !isSaved.current) return;
       try {
-        const stored = window.localStorage.getItem(STORAGE_KEY);
+        const stored = window.localStorage.getItem(profile.storageKey);
         if (stored !== JSON.stringify(latest.current)) follow(stored);
       } catch {
         // Storage is blocked. Keep what is on screen.
@@ -70,9 +74,10 @@ export function useGoals() {
       window.removeEventListener("pageshow", handleReturn);
       document.removeEventListener("visibilitychange", handleReturn);
     };
-  }, []);
+  }, [profile]);
 
   const api = useMemo(() => {
+    const actions = createActions(profile);
     const bind =
       <Args extends unknown[]>(
         action: (board: BoardState, ...args: Args) => BoardState,
@@ -84,8 +89,8 @@ export function useGoals() {
       /** Flips a goal and reports what happened, so the UI can celebrate. */
       toggleGoal(goalId: string) {
         const previous = commit(actions.toggleGoal(latest.current, goalId));
-        const category = resolveBoard(latest.current).find(({ goals }) =>
-          goals.some(({ id }) => id === goalId),
+        const category = resolveBoard(latest.current, profile.categories).find(
+          ({ goals }) => goals.some(({ id }) => id === goalId),
         );
         const goal = category?.goals.find(({ id }) => id === goalId);
         if (!category || !goal) return undefined;
@@ -115,18 +120,22 @@ export function useGoals() {
       resetEverything: bind(actions.resetEverything),
       /** Throws an Error with a readable message if the file can't be used. */
       importProgress: (contents: string) =>
-        commit(parseBoard(contents, latest.current)),
-      exportProgress: () => JSON.stringify(latest.current, null, 2),
+        commit(readBackup(contents, profile, latest.current)),
+      exportProgress: () => writeBackup(latest.current, profile),
       /** The board right now, including changes React hasn't rendered yet. */
       latestBoard: () => latest.current,
       /** Puts back a board returned by an earlier change. */
       restore: (previous: BoardState) => commit(previous),
     };
-  }, [commit]);
+  }, [commit, profile]);
 
-  const categories = useMemo(() => resolveBoard(board), [board]);
+  const categories = useMemo(
+    () => resolveBoard(board, profile.categories),
+    [board, profile],
+  );
 
   return {
+    profile,
     board,
     categories,
     saveFailed,

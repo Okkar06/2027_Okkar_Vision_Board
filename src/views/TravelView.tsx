@@ -1,3 +1,4 @@
+import { linkTo } from "../hooks/useHashRoute";
 import { useBoard } from "../components/BoardContext";
 import { GoalItem } from "../components/GoalItem";
 import { AsiaMap } from "../components/travel/AsiaMap";
@@ -8,14 +9,18 @@ import { TRIPS } from "../components/travel/trips";
 import { ViewTitle } from "../components/ViewTitle";
 
 export default function TravelView() {
-  const { categories } = useBoard();
+  const { categories, profile } = useBoard();
   const all = categories.flatMap((category) => category.goals);
   const pinned = TRIPS.flatMap((trip) => {
     const goal = all.find(({ id }) => id === trip.goalId);
     return goal ? [{ trip, goal }] : [];
   });
   const others = (
-    categories.find(({ id }) => id === "travel")?.goals ?? []
+    categories.find(
+      // A category added by hand has its own ID, so its name counts too.
+      ({ id, title }) =>
+        id === "travel" || title.trim().toLowerCase() === "travel",
+    )?.goals ?? []
   ).filter((goal) => !pinned.some((item) => item.goal.id === goal.id));
   const list = [...pinned.map(({ goal }) => goal), ...others];
   const done = list.filter((goal) => goal.done);
@@ -56,8 +61,8 @@ export default function TravelView() {
         </ul>
         {list.length === 0 && (
           <p className="hand text-xl text-ink-soft">
-            No trips yet. Add one to the Travel category on the{" "}
-            <a className="underline" href="#/goals">
+            No trips yet. Add some to a category named Travel on the{" "}
+            <a className="underline" href={linkTo(profile.id, "goals")}>
               Goals page
             </a>
             .

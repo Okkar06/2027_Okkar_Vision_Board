@@ -69,6 +69,12 @@ export default function GoalsView({ section }: { section?: string }) {
             Edit board
           </button>
         </div>
+        {categories.length === 0 && !editing && (
+          <p className="hand text-2xl text-ink-soft">
+            These pages are waiting for their first goals. Choose Edit board to
+            write some.
+          </p>
+        )}
         {left.map(renderCategory)}
       </div>
       <div className="page space-y-9">

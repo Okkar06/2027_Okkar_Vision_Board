@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
-import type { View } from "../hooks/useHashRoute";
+import { linkTo, type View } from "../hooks/useHashRoute";
+import { useBoard } from "./BoardContext";
 import { Icon, type IconName } from "./journal/Doodles";
 
 export const TABS: {
@@ -17,6 +18,7 @@ export const TABS: {
 ];
 
 export function Tabs({ current }: { current: View }) {
+  const { profile } = useBoard();
   return (
     <nav className="tabs" aria-label="Journal pages">
       <ul>
@@ -24,7 +26,7 @@ export function Tabs({ current }: { current: View }) {
           <li key={view}>
             <a
               className="tab"
-              href={`#/${view}`}
+              href={linkTo(profile.id, view)}
               aria-current={view === current ? "page" : undefined}
               style={{ "--tab": `var(--tab-${tape})` } as CSSProperties}
             >

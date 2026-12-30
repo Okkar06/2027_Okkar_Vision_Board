@@ -9,8 +9,28 @@ test("a ticked goal is still ticked after a reload", async ({ page }) => {
   await expect(goal).toBeChecked();
 });
 
-test("works with the keyboard alone", async ({ page }) => {
+test("two people keep separate journals", async ({ page }) => {
   await page.goto("./");
+  await page.getByRole("link", { name: "Okkar" }).click();
+  await page.getByRole("link", { name: "Goals", exact: true }).click();
+  await expect(page.getByText("waiting for their first goals")).toBeVisible();
+  await page.getByRole("button", { name: "Edit board" }).click();
+  await page.getByLabel("Name of the new category").fill("Music");
+  await page.getByLabel("Name of the new category").press("Enter");
+
+  await page.getByRole("link", { name: /Switch journal/ }).click();
+  await page.getByRole("link", { name: "Myat Thiri" }).click();
+  await page.getByRole("link", { name: "Goals", exact: true }).click();
+  await expect(page.getByRole("checkbox", { name: "Crochet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Music" })).toHaveCount(0);
+
+  await page.goto("./#/okkar/goals");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Music" })).toBeVisible();
+});
+
+test("works with the keyboard alone", async ({ page }) => {
+  await page.goto("./#/myat-thiri/cover");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to page" })).toBeFocused();
   await page.keyboard.press("Enter");
@@ -142,7 +162,7 @@ test("makes a share image", async ({ page }) => {
 });
 
 test("opens offline once installed", async ({ page, context }) => {
-  await page.goto("./");
+  await page.goto("./#/myat-thiri/cover");
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await context.setOffline(true);

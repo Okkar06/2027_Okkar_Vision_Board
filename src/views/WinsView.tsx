@@ -5,6 +5,7 @@ import { Highlight } from "../components/journal/Highlight";
 import { Mascot } from "../components/journal/Mascot";
 import { ViewTitle } from "../components/ViewTitle";
 import type { Goal } from "../data/goals";
+import { linkTo } from "../hooks/useHashRoute";
 import { focusSoon } from "../lib/focus";
 import { BOARD_YEAR, formatDate, MONTHS, today } from "../lib/dates";
 
@@ -151,7 +152,7 @@ function WinCard({ win, index }: { win: Win; index: number }) {
 }
 
 export default function WinsView() {
-  const { categories } = useBoard();
+  const { categories, profile } = useBoard();
   const wins: Win[] = categories.flatMap((category) =>
     category.goals
       .filter((goal) => goal.done)
@@ -180,7 +181,7 @@ export default function WinsView() {
             <p className="hand mt-4 text-2xl">
               Your first win goes here. Tick a goal and I’ll tape it in.
             </p>
-            <a className="btn mt-4" href="#/goals">
+            <a className="btn mt-4" href={linkTo(profile.id, "goals")}>
               Go to my goals
             </a>
           </div>
@@ -217,7 +218,9 @@ export default function WinsView() {
         <p className="hand mt-2 text-xl text-ink-soft">
           {undated.length
             ? "Done, with no date written down. Add one to move it to the timeline."
-            : "Every win has a date. Lovely record keeping."}
+            : wins.length
+              ? "Every win has a date. Lovely record keeping."
+              : "Nothing in here yet."}
         </p>
         <ul className="mt-7 space-y-6">
           {undated.map((win, index) => (

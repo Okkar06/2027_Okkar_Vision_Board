@@ -1,4 +1,4 @@
-import { initialCategories, type Category, type Goal } from "../data/goals";
+import type { Category, Goal } from "../data/goals";
 import type { BoardState } from "./schema";
 
 /** Puts items in the saved order. Items the order doesn't know go last. */
@@ -21,10 +21,7 @@ function uniqueById<T extends { id: string }>(items: T[]): T[] {
 }
 
 /** Layers the user's edits and progress on top of the seed data. */
-export function resolveBoard(
-  board: BoardState,
-  seed: Category[] = initialCategories,
-): Category[] {
+export function resolveBoard(board: BoardState, seed: Category[]): Category[] {
   const { edits, progress } = board;
   const deletedCategories = new Set(edits.deletedCategories);
   const deletedGoals = new Set(edits.deletedGoals);
