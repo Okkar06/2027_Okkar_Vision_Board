@@ -118,7 +118,7 @@ export type IconName =
   | "down"
   | "bin"
   | "grip"
-  | "plus"
+  | "more"
   | "close";
 
 const ICONS: Record<IconName, string> = {
@@ -135,7 +135,7 @@ const ICONS: Record<IconName, string> = {
   down: "M12 4v15m-6-6 6 6 6-6",
   bin: "M4 7h16M9 7l1-3h4l1 3M6 7l1 13h10l1-13m-8 4v5m4-5v5",
   grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
-  plus: "M12 5v14M5 12h14",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
   close: "m6 6 12 12M18 6 6 18",
 };
 
@@ -145,7 +145,7 @@ export function Icon({ name }: { name: IconName }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={name === "grip" ? 3.2 : 1.9}
+      strokeWidth={name === "grip" || name === "more" ? 3.2 : 1.9}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

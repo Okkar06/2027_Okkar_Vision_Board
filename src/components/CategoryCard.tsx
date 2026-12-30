@@ -1,57 +1,51 @@
 import type { Category } from "../data/goals";
+import { isComplete } from "../state/resolve";
 import { GoalItem } from "./GoalItem";
+import { Crown } from "./journal/Doodles";
+import { Highlight } from "./journal/Highlight";
 
-type CategoryCardProps = {
-  category: Category;
-  onToggle: (goalId: string) => void;
-  onNoteChange: (goalId: string, note: string) => void;
-};
-
-export function CategoryCard({
-  category,
-  onToggle,
-  onNoteChange,
-}: CategoryCardProps) {
+export function CategoryCard({ category }: { category: Category }) {
   const completed = category.goals.filter((goal) => goal.done).length;
+  const total = category.goals.length;
 
   return (
-    <section
-      className="rounded-lg border border-stone-200 bg-white p-4"
-      aria-labelledby={`category-${category.id}`}
-    >
-      <div className="mb-3 flex items-center justify-between gap-2">
+    <section aria-labelledby={`category-${category.id}`}>
+      <div className="mb-2 flex items-end justify-between gap-3">
         <h2
           id={`category-${category.id}`}
-          className="font-semibold text-stone-900"
+          tabIndex={-1}
+          className="relative min-w-0 scroll-mt-6 text-3xl"
         >
-          <span className="mr-2" aria-hidden="true">
-            {category.emoji}
-          </span>
-          {category.title}
+          <Highlight seed={category.id}>
+            <span className="mr-1.5 text-2xl" aria-hidden="true">
+              {category.emoji}
+            </span>
+            {category.title}
+          </Highlight>
+          {isComplete(category) && (
+            <Crown className="stamp-in absolute -right-5 -top-4 w-9 rotate-12" />
+          )}
         </h2>
-        <span
-          className="text-xs text-stone-500"
-          aria-label={`${completed} of ${category.goals.length} complete`}
-        >
-          {completed}/{category.goals.length}
-        </span>
+        <p className="hand shrink-0 text-lg text-ink-soft">
+          <span aria-hidden="true">
+            {completed}/{total}
+          </span>
+          <span className="sr-only">
+            {completed} of {total} done
+          </span>
+        </p>
       </div>
-      <progress
-        className="mb-2 h-1.5 w-full accent-stone-700"
-        value={completed}
-        max={category.goals.length}
-        aria-label={`${category.title} progress`}
-      />
-      <ul>
-        {category.goals.map((goal) => (
-          <GoalItem
-            key={goal.id}
-            goal={goal}
-            onToggle={onToggle}
-            onNoteChange={onNoteChange}
-          />
-        ))}
-      </ul>
+      {total === 0 ? (
+        <p className="hand text-lg text-ink-soft">
+          Nothing here yet. Choose Edit board to add a goal.
+        </p>
+      ) : (
+        <ul>
+          {category.goals.map((goal) => (
+            <GoalItem key={goal.id} goal={goal} />
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

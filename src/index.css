@@ -52,6 +52,9 @@
   --land: #dfead9;
   --glow: none;
   --shadow: rgb(80 58 28 / 0.2);
+  --tab-highlight: #f9bfd2;
+  --tab-lavender: #cdbdec;
+  --tab-sage: #adc7a4;
 }
 
 :root[data-theme="night"] {
@@ -79,6 +82,9 @@
   --land: #39496b;
   --glow: 0 0 14px rgb(243 236 218 / 0.35);
   --shadow: rgb(3 6 20 / 0.55);
+  --tab-highlight: #71436c;
+  --tab-lavender: #51488b;
+  --tab-sage: #3d5e58;
 }
 
 @layer base {
@@ -175,6 +181,10 @@
       0 5px 0 -1px var(--paper-raised),
       0 6px 0 -1px var(--line),
       0 18px 36px -8px var(--shadow);
+  }
+
+  .notebook > div {
+    min-height: inherit;
   }
 
   .spread {
@@ -301,7 +311,7 @@
     .notebook {
       grid-row: 2;
       grid-column: 1;
-      min-height: min(calc(100dvh - 7rem), 52rem);
+      min-height: min(calc(100dvh - 7rem), 46rem);
     }
 
     /* The fold down the middle of the open book. */
@@ -364,6 +374,27 @@
     .tab[aria-current] {
       min-width: 7.75rem;
       box-shadow: inset 4px 0 0 var(--ink);
+    }
+  }
+
+  /* Fills the foot of a page that would otherwise end early. */
+  .page-foot {
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    .page:has(> .page-foot) {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page-foot {
+      display: flex;
+      flex: 1;
+      align-items: flex-end;
+      justify-content: flex-end;
+      gap: 1rem;
+      padding-top: 2rem;
     }
   }
 
@@ -466,6 +497,7 @@
   .btn[aria-pressed="true"]:hover,
   .btn-main:hover {
     color: var(--ink);
+    background: var(--lavender-soft);
   }
 
   .btn-danger {

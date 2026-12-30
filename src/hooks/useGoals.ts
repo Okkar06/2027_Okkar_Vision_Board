@@ -84,6 +84,8 @@ export function useGoals() {
       importProgress: (contents: string) =>
         commit(parseBoard(contents, latest.current)),
       exportProgress: () => JSON.stringify(latest.current, null, 2),
+      /** The board right now, including changes React hasn't rendered yet. */
+      latestBoard: () => latest.current,
       /** Puts back a board returned by an earlier change. */
       restore: (previous: BoardState) => commit(previous),
     };
