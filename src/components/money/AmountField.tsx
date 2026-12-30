@@ -5,10 +5,15 @@ const format = (value: number | null) =>
     ? ""
     : value.toLocaleString("en", { maximumFractionDigits: 2 });
 
-/** Reads "1,250.50". Returns undefined when it isn't a usable amount. */
+/**
+ * Reads "1,250.50", and "12,50" from keypads that only offer a comma. Returns
+ * undefined when the text isn't a usable amount.
+ */
 export function parseAmount(text: string): number | null | undefined {
-  const clean = text.replace(/[,\s]/g, "");
+  let clean = text.replace(/\s/g, "");
   if (!clean) return null;
+  if (/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(clean)) clean = clean.replace(/,/g, "");
+  else if (/^\d+,\d{1,2}$/.test(clean)) clean = clean.replace(",", ".");
   return /^(\d{1,12}(\.\d{0,2})?|\.\d{1,2})$/.test(clean)
     ? Number(clean)
     : undefined;

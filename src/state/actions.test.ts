@@ -147,6 +147,11 @@ describe("trackerProgress", () => {
     );
   });
 
+  it.each([29, 57, 58])("shows %i of 100 without rounding down", (current) => {
+    const tracker = { ...loan, total: 100, current, fraction: 1 };
+    expect(actions.trackerProgress(tracker)?.percent).toBe(current);
+  });
+
   it("has nothing to show until amounts are entered", () => {
     expect(actions.trackerProgress({ ...loan, total: null })).toBeNull();
     expect(actions.trackerProgress({ ...loan, total: 0 })).toBeNull();

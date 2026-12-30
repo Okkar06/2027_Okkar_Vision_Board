@@ -93,6 +93,17 @@
     -webkit-text-size-adjust: 100%;
   }
 
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  /* Keeps focused controls clear of the bottom tabs and the Undo message. */
+  @media (max-width: 699.98px) {
+    html {
+      scroll-padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
+    }
+  }
+
   body {
     min-width: 320px;
     min-height: 100dvh;
@@ -521,8 +532,9 @@
     background: var(--lavender-soft);
   }
 
+  .btn[aria-disabled="true"],
   .icon-btn[aria-disabled="true"] {
-    opacity: 0.35;
+    opacity: 0.45;
     cursor: default;
   }
 
@@ -628,6 +640,7 @@
     margin: auto;
     padding: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     border: 1.5px solid var(--line);
     border-radius: 18px;
     color: var(--ink);
@@ -715,6 +728,24 @@
 
   .pup * {
     transform-box: view-box;
+  }
+}
+
+/* The share image is a copy of this element, and copies restart animations. */
+.poster,
+.poster *,
+.poster .pup[data-mood],
+[data-still] .pup:not([data-mood="happy"], [data-mood="celebrating"]) * {
+  animation: none !important;
+}
+
+/* Windows high contrast drops backgrounds, so mark choices with an outline. */
+@media (forced-colors: active) {
+  .tab[aria-current],
+  .btn[aria-pressed="true"],
+  .btn:has(:checked) {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
   }
 }
 

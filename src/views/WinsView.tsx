@@ -1,10 +1,11 @@
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { useBoard } from "../components/BoardContext";
 import { Flower, Icon, Sprig } from "../components/journal/Doodles";
 import { Highlight } from "../components/journal/Highlight";
 import { Mascot } from "../components/journal/Mascot";
 import { ViewTitle } from "../components/ViewTitle";
 import type { Goal } from "../data/goals";
+import { focusSoon } from "../lib/focus";
 import { BOARD_YEAR, formatDate, MONTHS, today } from "../lib/dates";
 
 type Win = Goal & { category: string; emoji: string };
@@ -12,16 +13,35 @@ type Win = Goal & { category: string; emoji: string };
 const TAPES = ["highlight", "lavender", "sage"];
 
 function WinCard({ win, index }: { win: Win; index: number }) {
-  const { setDoneDate } = useBoard();
+  const { setDoneDate, announce, offerUndo } = useBoard();
+  const input = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState("");
   const [picking, setPicking] = useState(false);
   const [draft, setDraft] = useState("");
 
-  function save() {
+  const dateId = `date-${win.id}`;
+
+  function close() {
     setPicking(false);
-    // Typing a year passes through dates like 0002, so check before saving.
-    const isUsable = !draft || (draft >= "2000-01-01" && draft <= today());
-    if (isUsable && draft !== (win.doneDate ?? "")) setDoneDate(win.id, draft);
+    setError("");
   }
+
+  /** Saves a complete date. An unfinished one never replaces the saved date. */
+  function save(refocus: boolean) {
+    const isUnfinished = !draft || Boolean(input.current?.validity.badInput);
+    if (isUnfinished && !refocus) return close();
+    if (isUnfinished || draft < "2000-01-01" || draft > today()) {
+      setError("Enter a full date, up to today.");
+      return;
+    }
+    close();
+    if (draft !== win.doneDate) {
+      setDoneDate(win.id, draft);
+      announce(`${win.text}, finished ${formatDate(draft)}.`);
+    }
+    if (refocus) focusSoon(dateId);
+  }
+
   return (
     <li
       className="card px-4 pb-3 pt-6"
@@ -47,22 +67,65 @@ function WinCard({ win, index }: { win: Win; index: number }) {
         </span>
         <span className="flex items-center gap-1">
           {picking ? (
-            <input
-              type="date"
-              className="field"
-              autoFocus
-              aria-label={`Date finished: ${win.text}`}
-              value={draft}
-              max={today()}
-              onChange={(event) => setDraft(event.target.value)}
-              onBlur={save}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") save();
-                if (event.key === "Escape") setPicking(false);
+            <span
+              className="flex flex-wrap items-center gap-2 py-1"
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) {
+                  save(false);
+                }
               }}
-            />
+            >
+              <input
+                ref={input}
+                type="date"
+                className="field !w-auto text-base"
+                autoFocus
+                aria-label={`Date finished: ${win.text}`}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? `${dateId}-error` : undefined}
+                value={draft}
+                max={today()}
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                  setError("");
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") save(true);
+                  if (event.key === "Escape") {
+                    close();
+                    focusSoon(dateId);
+                  }
+                }}
+              />
+              {win.doneDate && (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    close();
+                    offerUndo(
+                      `Removed the date from “${win.text}”.`,
+                      setDoneDate(win.id, ""),
+                    );
+                    focusSoon(dateId);
+                  }}
+                >
+                  Remove date
+                </button>
+              )}
+              {error && (
+                <span
+                  id={`${dateId}-error`}
+                  role="alert"
+                  className="basis-full text-alert"
+                >
+                  {error}
+                </span>
+              )}
+            </span>
           ) : (
             <button
+              id={dateId}
               type="button"
               className="flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-semibold text-lavender-ink hover:underline"
               onClick={() => {

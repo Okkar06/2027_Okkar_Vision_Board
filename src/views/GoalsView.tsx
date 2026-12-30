@@ -5,6 +5,7 @@ import { CategoryEditor, NewCategoryForm } from "../components/CategoryEditor";
 import { Icon } from "../components/journal/Doodles";
 import { ViewTitle } from "../components/ViewTitle";
 import type { Category } from "../data/goals";
+import { useGoalDrag } from "../hooks/useGoalDrag";
 import { prefersReducedMotion } from "../lib/petals";
 
 /** Splits categories in order so both pages of the spread are about as long. */
@@ -23,15 +24,14 @@ function splitPages(categories: Category[]): [Category[], Category[]] {
 }
 
 export default function GoalsView({ section }: { section?: string }) {
-  const { categories } = useBoard();
+  const { categories, moveGoal } = useBoard();
+  const { draggingId, startDrag } = useGoalDrag(moveGoal);
   const [editing, setEditing] = useState(false);
   const [left, right] = splitPages(categories);
 
   useEffect(() => {
     if (!section) return;
-    const heading = document.getElementById(
-      `category-${decodeURIComponent(section)}`,
-    );
+    const heading = document.getElementById(`category-${section}`);
     heading?.focus({ preventScroll: true });
     heading?.scrollIntoView({
       behavior: prefersReducedMotion() ? "auto" : "smooth",
@@ -45,6 +45,8 @@ export default function GoalsView({ section }: { section?: string }) {
         category={category}
         index={categories.indexOf(category)}
         categories={categories}
+        draggingId={draggingId}
+        onDragStart={startDrag}
       />
     ) : (
       <CategoryCard key={category.id} category={category} />

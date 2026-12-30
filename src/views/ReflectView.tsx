@@ -68,7 +68,7 @@ export default function ReflectView() {
   return (
     <div className="spread spread-md">
       <div className="page">
-        <div className="mb-7 min-[700px]:h-24">
+        <div className="mb-7 min-[700px]:h-28 lg:h-24">
           <ViewTitle>Month by month</ViewTitle>
           <p className="hand mt-3 text-xl text-ink-soft">
             One short note each. They save as you write.
@@ -77,7 +77,7 @@ export default function ReflectView() {
         {half(0)}
       </div>
       <div className="page">
-        <div className="mb-7 hidden h-24 justify-end min-[700px]:flex">
+        <div className="mb-7 hidden h-28 lg:h-24 justify-end min-[700px]:flex">
           <Sprig className="h-28 -translate-y-4 rotate-12" />
         </div>
         {half(6)}

@@ -66,7 +66,12 @@ export default function SharePanel() {
   if (!image) {
     return (
       <>
-        <p role="status" className="py-3 text-center">
+        <p
+          ref={(node) => node?.focus()}
+          tabIndex={-1}
+          role="status"
+          className="py-3 text-center outline-none"
+        >
           Drawing your board…
         </p>
         {createPortal(
@@ -87,7 +92,12 @@ export default function SharePanel() {
   const canShare = navigator.canShare?.({ files: [image.file] }) ?? false;
   return (
     <div className="space-y-2">
-      <p role="status" className="sr-only">
+      <p
+        ref={(node) => node?.focus()}
+        tabIndex={-1}
+        role="status"
+        className="sr-only"
+      >
         Your image is ready.
       </p>
       <img

@@ -1,10 +1,19 @@
 import { useBoard } from "../components/BoardContext";
 import { TrackerCard } from "../components/money/TrackerCard";
 import { ViewTitle } from "../components/ViewTitle";
-import { LIMITS } from "../state/schema";
+import { focusSoon } from "../lib/focus";
+import { LIMITS, type TrackerKind } from "../state/schema";
 
 export default function MoneyView() {
-  const { board, setCurrency, addTracker } = useBoard();
+  const { board, setCurrency, addTracker, latestBoard, announce } = useBoard();
+
+  function add(kind: TrackerKind) {
+    addTracker(kind);
+    const added = latestBoard().trackers.at(-1)!;
+    announce(`Added ${added.title}.`);
+    focusSoon(`tracker-${added.id}`);
+  }
+
   const left = board.trackers.filter((_, index) => index % 2 === 0);
   const right = board.trackers.filter((_, index) => index % 2 === 1);
 
@@ -44,14 +53,14 @@ export default function MoneyView() {
             id="add-savings"
             type="button"
             className="btn flex-1"
-            onClick={() => addTracker("savings")}
+            onClick={() => add("savings")}
           >
             Add savings
           </button>
           <button
             type="button"
             className="btn flex-1"
-            onClick={() => addTracker("loan")}
+            onClick={() => add("loan")}
           >
             Add loan
           </button>

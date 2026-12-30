@@ -3,15 +3,18 @@ import * as actions from "../state/actions";
 import { parseBoard } from "../state/migrate";
 import { isComplete, resolveBoard } from "../state/resolve";
 import type { BoardState } from "../state/schema";
-import { loadBoard, saveBoard, STORAGE_KEY } from "../state/storage";
+import { loadBoard, saveBoard, setAside, STORAGE_KEY } from "../state/storage";
 
 /**
  * Owns the board: loads it, applies changes, saves every change and keeps other
  * open tabs in sync.
  */
 export function useGoals() {
-  const [board, setBoard] = useState<BoardState>(loadBoard);
+  const [initial] = useState(loadBoard);
+  const [board, setBoard] = useState<BoardState>(initial.board);
+  const [unreadable, setUnreadable] = useState(initial.unreadable);
   const [saveFailed, setSaveFailed] = useState(false);
+  const isSaved = useRef(true);
   const latest = useRef(board);
 
   /** Saves and shows a new board. Returns the one it replaced, for undo. */
@@ -20,24 +23,53 @@ export function useGoals() {
     if (next !== previous) {
       latest.current = next;
       setBoard(next);
-      setSaveFailed(!saveBoard(next));
+      isSaved.current = saveBoard(next);
+      setSaveFailed(!isSaved.current);
     }
     return previous;
   }, []);
 
   useEffect(() => {
-    function handleStorage(event: StorageEvent) {
-      if (event.key !== STORAGE_KEY || event.newValue === null) return;
+    function follow(contents: string | null) {
+      if (contents === null) return;
       try {
-        const next = parseBoard(event.newValue);
+        const next = parseBoard(contents);
         latest.current = next;
         setBoard(next);
       } catch {
-        // The other tab wrote something this version can't read. Keep ours.
+        // Another tab runs a newer version. Keep its data before we overwrite it.
+        setUnreadable(contents);
+        try {
+          setAside(contents);
+        } catch {
+          // Storage is full or blocked. The download offer still has the data.
+        }
       }
     }
+
+    function handleStorage(event: StorageEvent) {
+      if (event.key === STORAGE_KEY) follow(event.newValue);
+    }
+
+    /** A page brought back from the background may have missed changes. */
+    function handleReturn() {
+      if (document.visibilityState !== "visible" || !isSaved.current) return;
+      try {
+        const stored = window.localStorage.getItem(STORAGE_KEY);
+        if (stored !== JSON.stringify(latest.current)) follow(stored);
+      } catch {
+        // Storage is blocked. Keep what is on screen.
+      }
+    }
+
     window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
+    window.addEventListener("pageshow", handleReturn);
+    document.addEventListener("visibilitychange", handleReturn);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("pageshow", handleReturn);
+      document.removeEventListener("visibilitychange", handleReturn);
+    };
   }, []);
 
   const api = useMemo(() => {
@@ -51,7 +83,7 @@ export function useGoals() {
     return {
       /** Flips a goal and reports what happened, so the UI can celebrate. */
       toggleGoal(goalId: string) {
-        commit(actions.toggleGoal(latest.current, goalId));
+        const previous = commit(actions.toggleGoal(latest.current, goalId));
         const category = resolveBoard(latest.current).find(({ goals }) =>
           goals.some(({ id }) => id === goalId),
         );
@@ -60,6 +92,7 @@ export function useGoals() {
         return {
           goal,
           category,
+          previous,
           categoryComplete: goal.done && isComplete(category),
         };
       },
@@ -93,7 +126,14 @@ export function useGoals() {
 
   const categories = useMemo(() => resolveBoard(board), [board]);
 
-  return { board, categories, saveFailed, ...api };
+  return {
+    board,
+    categories,
+    saveFailed,
+    unreadable,
+    dismissUnreadable: () => setUnreadable(null),
+    ...api,
+  };
 }
 
 export type GoalsApi = ReturnType<typeof useGoals>;

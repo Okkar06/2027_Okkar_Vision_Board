@@ -347,7 +347,7 @@ export function trackerProgress(tracker: Tracker) {
     /** Share of the total, from 0 to 1. */
     share: Math.min(1, current / total),
     /** Percent of the goal, from 0 to 100. */
-    percent: Math.min(100, Math.floor((current / goalAmount) * 100)),
+    percent: Math.min(100, Math.floor((current * 100) / goalAmount + 1e-9)),
     remaining: Math.max(0, goalAmount - current),
     reached: current >= goalAmount,
   };

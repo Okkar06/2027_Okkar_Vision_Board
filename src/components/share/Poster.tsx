@@ -13,7 +13,7 @@ export function Poster({ categories }: { categories: Category[] }) {
   const { done, total, percent } = countGoals(categories);
   return (
     <div
-      className="relative p-16 text-ink"
+      className="poster relative p-16 text-ink"
       style={{
         width: POSTER_WIDTH,
         backgroundColor: "var(--paper)",

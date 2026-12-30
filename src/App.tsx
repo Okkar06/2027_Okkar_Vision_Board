@@ -12,13 +12,17 @@ import {
   BoardContext,
   type BoardContextValue,
 } from "./components/BoardContext";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Flower, Icon } from "./components/journal/Doodles";
 import { Mascot, type Mood } from "./components/journal/Mascot";
 import { Tabs, TABS } from "./components/Tabs";
 import { UpdatePrompt } from "./components/UpdatePrompt";
 import { useGoals } from "./hooks/useGoals";
 import { useHashRoute } from "./hooks/useHashRoute";
+import { useStillness } from "./hooks/useStillness";
 import { useTheme } from "./hooks/useTheme";
+import { today } from "./lib/dates";
+import { downloadFile, exportBoard } from "./lib/files";
 import { scatterPetals } from "./lib/petals";
 import type { BoardState } from "./state/schema";
 import CoverView from "./views/CoverView";
@@ -29,12 +33,28 @@ const MoneyView = lazy(() => import("./views/MoneyView"));
 const WinsView = lazy(() => import("./views/WinsView"));
 const ReflectView = lazy(() => import("./views/ReflectView"));
 
+function ToastDismiss({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label="Dismiss"
+      className="grid place-items-center"
+      onClick={onClick}
+    >
+      <span className="block size-5">
+        <Icon name="close" />
+      </span>
+    </button>
+  );
+}
+
 const MOOD_MS = { happy: 2400, celebrating: 5200 };
 
 export default function App() {
   const goals = useGoals();
   const { view, section } = useHashRoute();
   const { theme, setTheme } = useTheme();
+  const { still, setStill } = useStillness();
   const pocket = useRef<BackPocketHandle>(null);
   const [message, setMessage] = useState({ id: 0, text: "" });
   const [undo, setUndo] = useState<{
@@ -76,10 +96,19 @@ export default function App() {
     if (!section) window.scrollTo(0, 0);
   }, [view, section]);
 
+  const offerUndo = useCallback(
+    (text: string, previous: BoardState) => {
+      setUndo({ text, previous, after: latestBoard() });
+      announce(`${text} Press Control Z to undo.`);
+    },
+    [latestBoard, announce],
+  );
+
   const context = useMemo<BoardContextValue>(
     () => ({
       ...goals,
       announce,
+      offerUndo,
       toggleGoal(goalId, origin) {
         const result = toggleGoal(goalId);
         if (!result) return;
@@ -87,6 +116,11 @@ export default function App() {
         if (!goal.done) {
           announce(`${goal.text}, not done.`);
           setMood(({ id }) => ({ id, name: "idle" }));
+          // Ticking it again would stamp today, so offer the old date back.
+          const lostDate = result.previous.progress[goalId]?.doneDate;
+          if (lostDate && lostDate !== today()) {
+            offerUndo(`Unticked “${goal.text}”.`, result.previous);
+          }
           return;
         }
         const left = category.goals.filter((item) => !item.done).length;
@@ -101,15 +135,37 @@ export default function App() {
           name: categoryComplete ? "celebrating" : "happy",
         }));
       },
-      offerUndo(text, previous) {
-        setUndo({ text, previous, after: latestBoard() });
-        announce(`${text} Undo is available.`);
-      },
     }),
-    [goals, toggleGoal, latestBoard, announce],
+    [goals, toggleGoal, offerUndo, announce],
   );
 
   const showUndo = undo !== null && undo.after === board;
+
+  const acceptUndo = useCallback(() => {
+    if (!undo) return;
+    restore(undo.previous);
+    setUndo(null);
+    announce("Undone.");
+  }, [undo, restore, announce]);
+
+  useEffect(() => {
+    if (!showUndo) return;
+    function handleKey(event: KeyboardEvent) {
+      const isUndo =
+        (event.ctrlKey || event.metaKey) &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === "z";
+      // Inside a text field the browser's own undo comes first.
+      const isTyping = (event.target as Element).matches(
+        'input:not([type="checkbox"], [type="radio"]), textarea',
+      );
+      if (!isUndo || isTyping) return;
+      event.preventDefault();
+      acceptUndo();
+    }
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [showUndo, acceptUndo]);
 
   const page = {
     cover: <CoverView mood={mood.name} />,
@@ -154,24 +210,80 @@ export default function App() {
           </button>
         </header>
         <Tabs current={view} />
-        <main id="main" tabIndex={-1} className="notebook">
-          {goals.saveFailed && (
-            <p role="alert" className="px-5 pt-5 font-semibold text-alert">
-              Your last change couldn’t be saved in this browser. Open the back
-              pocket and export a backup.
-            </p>
-          )}
-          <Suspense
-            fallback={
-              <p className="hand p-10 text-xl text-ink-soft">
-                Turning the page…
+        {/* Before the page, so keyboard users reach it from the top. Pressing
+            a button here must not blur a field and save its draft first. */}
+        <div className="toasts" onMouseDown={(event) => event.preventDefault()}>
+          <UpdatePrompt />
+          {goals.unreadable !== null && (
+            <div className="toast turn-in" role="alert">
+              <p>
+                Your saved journal couldn’t be read, so this is a fresh one. A
+                copy of the old data is kept.
               </p>
-            }
-          >
-            <div key={view} className="turn-in">
-              {page}
+              <button
+                type="button"
+                onClick={() =>
+                  downloadFile(
+                    new Blob([goals.unreadable ?? ""]),
+                    "vision-board-2027-old-data.json",
+                  )
+                }
+              >
+                Download
+              </button>
+              <ToastDismiss onClick={goals.dismissUnreadable} />
             </div>
-          </Suspense>
+          )}
+          {goals.saveFailed && (
+            <div className="toast turn-in" role="alert">
+              <p>Your last change couldn’t be saved in this browser.</p>
+              <button
+                type="button"
+                onClick={() => exportBoard(goals.exportProgress())}
+              >
+                Export
+              </button>
+            </div>
+          )}
+          {showUndo && (
+            <div className="toast turn-in">
+              <p>{undo.text}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  acceptUndo();
+                  document
+                    .getElementById("main")
+                    ?.focus({ preventScroll: true });
+                }}
+              >
+                Undo
+              </button>
+              <ToastDismiss
+                onClick={() => {
+                  setUndo(null);
+                  document
+                    .getElementById("main")
+                    ?.focus({ preventScroll: true });
+                }}
+              />
+            </div>
+          )}
+        </div>
+        <main id="main" tabIndex={-1} className="notebook">
+          <ErrorBoundary key={view}>
+            <Suspense
+              fallback={
+                <p className="hand p-10 text-xl text-ink-soft">
+                  Turning the page…
+                </p>
+              }
+            >
+              <div key={view} className="turn-in">
+                {page}
+              </div>
+            </Suspense>
+          </ErrorBoundary>
         </main>
       </div>
 
@@ -187,42 +299,16 @@ export default function App() {
         </div>
       )}
 
-      <div className="toasts">
-        <UpdatePrompt />
-        {showUndo && (
-          <div className="toast turn-in">
-            <p>{undo.text}</p>
-            <button
-              type="button"
-              onClick={() => {
-                restore(undo.previous);
-                setUndo(null);
-                announce("Undone.");
-                document.getElementById("main")?.focus({ preventScroll: true });
-              }}
-            >
-              Undo
-            </button>
-            <button
-              type="button"
-              aria-label="Dismiss"
-              className="grid place-items-center"
-              onClick={() => {
-                setUndo(null);
-                document.getElementById("main")?.focus({ preventScroll: true });
-              }}
-            >
-              <span className="block size-5">
-                <Icon name="close" />
-              </span>
-            </button>
-          </div>
-        )}
-      </div>
       <div role="status" className="sr-only">
         <p key={message.id}>{message.text}</p>
       </div>
-      <BackPocket ref={pocket} theme={theme} onThemeChange={setTheme} />
+      <BackPocket
+        ref={pocket}
+        theme={theme}
+        onThemeChange={setTheme}
+        still={still}
+        onStillChange={setStill}
+      />
     </BoardContext.Provider>
   );
 }

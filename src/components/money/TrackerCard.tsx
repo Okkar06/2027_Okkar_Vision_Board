@@ -1,8 +1,8 @@
 import { useId } from "react";
 import { trackerProgress } from "../../state/actions";
+import { focusSoon } from "../../lib/focus";
 import { LIMITS, type Tracker } from "../../state/schema";
 import { useBoard } from "../BoardContext";
-import { focusSoon } from "../CategoryEditor";
 import { InlineField } from "../InlineField";
 import { Icon } from "../journal/Doodles";
 import { AmountField } from "./AmountField";
@@ -34,8 +34,11 @@ export function TrackerCard({ tracker }: { tracker: Tracker }) {
     `${board.currency}${amount.toLocaleString("en", { maximumFractionDigits: 2 })}`;
 
   return (
-    <section className="card p-4 sm:p-5" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className="sr-only">
+    <section
+      className="card p-4 focus-within:border-control sm:p-5"
+      aria-labelledby={`tracker-${tracker.id}`}
+    >
+      <h2 id={`tracker-${tracker.id}`} tabIndex={-1} className="sr-only">
         {tracker.title}
       </h2>
       <div className="flex items-center gap-1">

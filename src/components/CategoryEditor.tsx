@@ -1,14 +1,12 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type PointerEvent } from "react";
 import type { Category, Goal } from "../data/goals";
+import { focusSoon } from "../lib/focus";
 import { LIMITS } from "../state/schema";
 import { useBoard } from "./BoardContext";
 import { InlineField } from "./InlineField";
 import { Icon, type IconName } from "./journal/Doodles";
 
-/** Focus something that only exists, or only settles, after the next render. */
-export function focusSoon(id: string) {
-  requestAnimationFrame(() => document.getElementById(id)?.focus());
-}
+type DragStart = (goalId: string, event: PointerEvent) => void;
 
 function ToolButton({
   id,
@@ -44,16 +42,28 @@ function GoalRow({
   index,
   category,
   categories,
+  isDragging,
+  onDragStart,
 }: {
   goal: Goal;
   index: number;
   category: Category;
   categories: Category[];
+  isDragging: boolean;
+  onDragStart: DragStart;
 }) {
   const { renameGoal, moveGoal, deleteGoal, offerUndo, announce } = useBoard();
-  const [dragging, setDragging] = useState(false);
   const [open, setOpen] = useState(false);
+  const [target, setTarget] = useState(category.id);
   const last = category.goals.length - 1;
+
+  function moveToTarget() {
+    const to = categories.find(({ id }) => id === target);
+    if (!to) return;
+    moveGoal(goal.id, to.id, to.goals.length);
+    announce(`${goal.text} moved to ${to.title}.`);
+    focusSoon(`more-${goal.id}`);
+  }
 
   function step(offset: number) {
     moveGoal(goal.id, category.id, index + offset);
@@ -63,48 +73,14 @@ function GoalRow({
     focusSoon(`${offset < 0 ? "up" : "down"}-${goal.id}`);
   }
 
-  function startDrag() {
-    setDragging(true);
-
-    function handleMove(event: PointerEvent) {
-      const under = document.elementFromPoint(event.clientX, event.clientY);
-      const row = under?.closest<HTMLElement>("[data-goal]");
-      const list = under?.closest<HTMLElement>("[data-goals]");
-      if (!list || row?.dataset.goal === goal.id) return;
-      const rows = [...list.querySelectorAll<HTMLElement>("[data-goal]")];
-      const others = rows.filter((item) => item.dataset.goal !== goal.id);
-      let target = others.length;
-      if (row) {
-        const box = row.getBoundingClientRect();
-        const below = event.clientY > box.top + box.height / 2;
-        target = others.indexOf(row) + (below ? 1 : 0);
-      }
-      moveGoal(goal.id, list.dataset.goals!, target);
-    }
-
-    function stop() {
-      setDragging(false);
-      window.removeEventListener("pointermove", handleMove);
-      window.removeEventListener("pointerup", stop);
-      window.removeEventListener("pointercancel", stop);
-    }
-
-    window.addEventListener("pointermove", handleMove);
-    window.addEventListener("pointerup", stop);
-    window.addEventListener("pointercancel", stop);
-  }
-
   return (
-    <li data-goal={goal.id} className={`py-1 ${dragging ? "dragging" : ""}`}>
+    <li data-goal={goal.id} className={`py-1 ${isDragging ? "dragging" : ""}`}>
       <div className="grid grid-cols-[2rem_minmax(0,1fr)_2.75rem] items-center">
         <span
           className="grid h-11 cursor-grab touch-none place-items-center text-ink-soft"
           aria-hidden="true"
           title="Drag to reorder"
-          onPointerDown={(event) => {
-            event.preventDefault();
-            startDrag();
-          }}
+          onPointerDown={(event) => onDragStart(goal.id, event)}
         >
           <span className="size-5">
             <Icon name="grip" />
@@ -119,6 +95,7 @@ function GoalRow({
           onCommit={(text) => renameGoal(goal.id, text)}
         />
         <button
+          id={`more-${goal.id}`}
           type="button"
           className="icon-btn"
           aria-expanded={open}
@@ -129,7 +106,7 @@ function GoalRow({
         </button>
       </div>
       {open && (
-        <div className="turn-in mt-1 flex items-center pl-7">
+        <div className="turn-in mt-1 flex flex-wrap items-center justify-end pl-8">
           <ToolButton
             id={`up-${goal.id}`}
             icon="up"
@@ -144,26 +121,30 @@ function GoalRow({
             disabled={index === last}
             onClick={() => step(1)}
           />
-          <select
-            id={`home-${goal.id}`}
-            className="field mx-1 flex-1 text-sm"
-            aria-label={`Category for ${goal.text}`}
-            value={category.id}
-            onChange={(event) => {
-              const to = categories.find(
-                ({ id }) => id === event.target.value,
-              )!;
-              moveGoal(goal.id, to.id, to.goals.length);
-              announce(`${goal.text} moved to ${to.title}.`);
-              focusSoon(`edit-${goal.id}`);
-            }}
-          >
-            {categories.map(({ id, title }) => (
-              <option key={id} value={id}>
-                {title}
-              </option>
-            ))}
-          </select>
+          <div className="order-last flex basis-full gap-2 pb-2 pt-1">
+            <select
+              className="field"
+              aria-label={`Category for ${goal.text}`}
+              value={target}
+              onChange={(event) => setTarget(event.target.value)}
+            >
+              {categories.map(({ id, title }) => (
+                <option key={id} value={id}>
+                  {title}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="btn"
+              aria-disabled={target === category.id || undefined}
+              onClick={() => {
+                if (target !== category.id) moveToTarget();
+              }}
+            >
+              Move<span className="sr-only"> {goal.text}</span>
+            </button>
+          </div>
           <ToolButton
             icon="bin"
             label={`Delete ${goal.text}`}
@@ -171,7 +152,7 @@ function GoalRow({
               const next =
                 category.goals[index + 1] ?? category.goals[index - 1];
               offerUndo(`Deleted “${goal.text}”.`, deleteGoal(goal.id));
-              focusSoon(next ? `edit-${next.id}` : `add-${category.id}`);
+              focusSoon(next ? `more-${next.id}` : `category-${category.id}`);
             }}
           />
         </div>
@@ -184,10 +165,14 @@ export function CategoryEditor({
   category,
   index,
   categories,
+  draggingId,
+  onDragStart,
 }: {
   category: Category;
   index: number;
   categories: Category[];
+  draggingId: string | null;
+  onDragStart: DragStart;
 }) {
   const board = useBoard();
   const [draft, setDraft] = useState("");
@@ -258,7 +243,7 @@ export function CategoryEditor({
               `Deleted ${category.title} and its goals.`,
               board.deleteCategory(category.id),
             );
-            focusSoon(next ? `title-${next.id}` : "new-category");
+            focusSoon(next ? `category-${next.id}` : "view-title");
           }}
         />
       </div>
@@ -270,6 +255,8 @@ export function CategoryEditor({
             index={goalIndex}
             category={category}
             categories={categories}
+            isDragging={draggingId === goal.id}
+            onDragStart={onDragStart}
           />
         ))}
       </ul>

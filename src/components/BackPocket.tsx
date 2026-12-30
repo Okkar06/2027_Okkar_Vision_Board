@@ -8,8 +8,8 @@ import {
   type ChangeEvent,
 } from "react";
 import type { Theme } from "../hooks/useTheme";
-import { today } from "../lib/dates";
-import { downloadFile } from "../lib/files";
+import { exportBoard } from "../lib/files";
+import { focusSoon } from "../lib/focus";
 import type { BoardState } from "../state/schema";
 import { useBoard } from "./BoardContext";
 import { Icon } from "./journal/Doodles";
@@ -22,12 +22,17 @@ const THEMES: { value: Theme; label: string }[] = [
   { value: "night", label: "Night" },
 ];
 
-type BackPocketProps = { theme: Theme; onThemeChange: (theme: Theme) => void };
+type BackPocketProps = {
+  theme: Theme;
+  onThemeChange: (theme: Theme) => void;
+  still: boolean;
+  onStillChange: (still: boolean) => void;
+};
 
 export type BackPocketHandle = { open: () => void };
 
 export const BackPocket = forwardRef<BackPocketHandle, BackPocketProps>(
-  function BackPocket({ theme, onThemeChange }, ref) {
+  function BackPocket({ theme, onThemeChange, still, onStillChange }, ref) {
     const board = useBoard();
     const dialog = useRef<HTMLDialogElement>(null);
     const [error, setError] = useState("");
@@ -111,6 +116,15 @@ export const BackPocket = forwardRef<BackPocketHandle, BackPocketProps>(
                 </label>
               ))}
             </div>
+            <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3">
+              <input
+                type="checkbox"
+                className="size-5 accent-lavender-ink"
+                checked={!still}
+                onChange={(event) => onStillChange(!event.target.checked)}
+              />
+              Let the puppy wiggle
+            </label>
           </fieldset>
 
           <section aria-labelledby="share-title">
@@ -154,14 +168,7 @@ export const BackPocket = forwardRef<BackPocketHandle, BackPocketProps>(
               <button
                 type="button"
                 className="btn"
-                onClick={() =>
-                  downloadFile(
-                    new Blob([board.exportProgress()], {
-                      type: "application/json",
-                    }),
-                    `vision-board-2027-${today()}.json`,
-                  )
-                }
+                onClick={() => exportBoard(board.exportProgress())}
               >
                 Export
               </button>
@@ -220,13 +227,17 @@ export const BackPocket = forwardRef<BackPocketHandle, BackPocketProps>(
                 <button
                   type="button"
                   className="btn w-full"
-                  onClick={() => setResetting(false)}
+                  onClick={() => {
+                    setResetting(false);
+                    focusSoon("reset-open");
+                  }}
                 >
                   Cancel
                 </button>
               </div>
             ) : (
               <button
+                id="reset-open"
                 type="button"
                 className="btn w-full"
                 onClick={() => setResetting(true)}

@@ -159,6 +159,31 @@ describe("useGoals", () => {
     expect(result.current.board.reflections["02"]).toBe("From the other tab");
   });
 
+  it("reports unreadable data and never replaces an earlier copy", () => {
+    window.localStorage.setItem(UNREADABLE_KEY, "first");
+    window.localStorage.setItem(STORAGE_KEY, '{"version":3}');
+    const { result } = renderHook(() => useGoals());
+    expect(result.current.unreadable).toBe('{"version":3}');
+    expect(window.localStorage.getItem(UNREADABLE_KEY)).toBe("first");
+    const keys = Array.from({ length: window.localStorage.length }, (_, i) =>
+      window.localStorage.key(i),
+    );
+    expect(keys.filter((key) => key?.startsWith(UNREADABLE_KEY))).toHaveLength(
+      2,
+    );
+    act(() => result.current.dismissUnreadable());
+    expect(result.current.unreadable).toBeNull();
+  });
+
+  it("catches up with storage when the page comes back", () => {
+    const { result } = renderHook(() => useGoals());
+    const other = structuredClone(result.current.board);
+    other.reflections["05"] = "Missed while away";
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(other));
+    act(() => void window.dispatchEvent(new Event("pageshow")));
+    expect(result.current.board.reflections["05"]).toBe("Missed while away");
+  });
+
   it("says so when a change can't be saved", () => {
     const { result } = renderHook(() => useGoals());
     const setItem = vi

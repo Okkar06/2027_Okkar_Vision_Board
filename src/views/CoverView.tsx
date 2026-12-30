@@ -3,6 +3,7 @@ import { Sprig } from "../components/journal/Doodles";
 import { Highlight } from "../components/journal/Highlight";
 import { InkBar } from "../components/journal/InkBar";
 import { Mascot, type Mood } from "../components/journal/Mascot";
+import { useTitleFocus } from "../components/ViewTitle";
 import { YearRing } from "../components/YearRing";
 import { useToday } from "../hooks/useToday";
 import { countGoals, isComplete } from "../state/resolve";
@@ -10,6 +11,7 @@ import { countGoals, isComplete } from "../state/resolve";
 export default function CoverView({ mood }: { mood: Mood }) {
   const { categories } = useBoard();
   const date = useToday();
+  const title = useTitleFocus();
   const { done, total, percent } = countGoals(categories);
   const allDone = total > 0 && done === total;
 
@@ -20,7 +22,7 @@ export default function CoverView({ mood }: { mood: Mood }) {
           className="washi -left-3 top-5 -rotate-[24deg]"
           style={{ "--tape": "var(--highlight)" } as React.CSSProperties}
         />
-        <h1 id="view-title" tabIndex={-1} className="sr-only">
+        <h1 ref={title} id="view-title" tabIndex={-1} className="sr-only">
           2027 vision board
         </h1>
         <div className="relative mx-auto w-full max-w-[29rem]">
